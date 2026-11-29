@@ -1,2542 +1,1051 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>團購訂餐系統</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>零星加班登記</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f3f6f8; --card: #fff; --ink: #1f2933; --muted: #637381; --line: #dfe5ea;
+      --pri: #0f766e; --pri-soft: #e6f4f2; --danger: #c0392b; --warn-bg: #fff4e5; --warn: #9a5b00;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 80px; }
+    .wrap.wide { max-width: 1200px; }
+    header.bar { background: var(--pri); color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; z-index: 5; }
+    header.bar h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    .chip { background: rgba(255,255,255,.2); border-radius: 99px; padding: 2px 10px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .card h2 { font-size: 16px; margin: 0 0 10px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1 1 140px; }
+    label.f { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+    label.f b { color: var(--danger); font-weight: normal; }
+    input, select, textarea { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--pri); outline-offset: -1px; border-color: transparent; }
+    textarea { min-height: 64px; resize: vertical; }
+    button { font: inherit; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; background: #e9eef2; color: var(--ink); }
+    button.pri { background: var(--pri); color: #fff; }
+    button.big { width: 100%; padding: 13px; font-size: 17px; }
+    button.ghost { background: transparent; color: var(--pri); padding: 6px 8px; }
+    button.danger { color: var(--danger); }
+    button:disabled { opacity: .5; cursor: default; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .err { color: var(--danger); }
+    .ok { color: var(--pri); }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--pri-soft); color: var(--pri); font-size: 14px; font-weight: 600; }
+    .warnbox { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 6px; }
+    .profile-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .profile-line .who { font-size: 15px; }
+    .period-h { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 4px 8px; }
+    .period-h h3 { margin: 0; font-size: 15px; }
+    .period-h span { font-size: 13px; color: var(--muted); }
+    .rec { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; border-left: 4px solid var(--pri); }
+    .rec .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .rec .d { font-weight: 600; }
+    .rec .m { color: var(--pri); font-weight: 600; white-space: nowrap; }
+    .rec .s { font-size: 14px; color: var(--muted); margin-top: 2px; white-space: pre-line; word-break: break-all; }
+    .rec .acts { text-align: right; margin-top: 2px; }
+    .adj-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+    .adj-row .t { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+    .adj-row .t > * { min-width: 0; }
+    .adj-row .o { display: flex; gap: 6px; margin-top: 6px; }
+    .adj-row .o select { flex: 1; }
+    .kind-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kind { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px 6px; font-weight: 600; line-height: 1.3; }
+    .kind small { display: block; font-weight: normal; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kind.on { border-color: var(--pri); background: var(--pri-soft); color: var(--pri); }
+    .kind-row.need .kind { border-color: var(--danger); }
+    input.t24 { font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+    input.t24.bad { border-color: var(--danger); background: #fff5f5; }
+    .adj-row .o button { flex: 0 0 auto; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+    .foot { text-align: center; margin-top: 30px; }
+    /* modal */
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+    .modal .sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 94vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 0 0 16px; }
+    @media (min-width: 700px) { .modal { align-items: center; } .modal .sheet { border-radius: 16px; } }
+    .sheet-h { position: sticky; top: 0; background: var(--bg); padding: 14px 16px 8px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+    .sheet-h h2 { margin: 0; font-size: 17px; }
+    .sheet .card { margin: 0 12px 12px; }
+    .card:has(> #rfErr:empty) { display: none; }
+    .sheet-f { display: flex; gap: 10px; padding: 0 12px; }
+    .sheet-f button { flex: 1; padding: 12px; }
+    /* overlay & toast */
+    #loading { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; color: var(--muted); }
+    .spin { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--pri); border-radius: 50%; animation: sp 0.8s linear infinite; margin-bottom: 12px; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #toast.show { opacity: .95; }
+    /* admin */
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat { flex: 1 1 100px; background: var(--pri-soft); border-radius: 10px; padding: 8px 12px; }
+    .stat b { display: block; font-size: 20px; color: var(--pri); }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .tbl-wrap { overflow-x: auto; }
+    table.list { border-collapse: collapse; width: 100%; font-size: 14px; }
+    table.list th, table.list td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top; }
+    table.list th { background: #f7f9fa; white-space: nowrap; position: sticky; top: 0; }
+    table.list td { white-space: nowrap; }
+    table.list td.wr { white-space: normal; min-width: 240px; }
+    table.list td.n { text-align: right; }
+    table.list td.pre { white-space: pre-line; }
+    table.list tr.unit-h td { background: var(--pri-soft); font-weight: 600; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar input[type=date] { width: auto; flex: 0 1 160px; }
+    .toolbar select { width: auto; flex: 0 1 140px; }
+
+    /* ======== 列印版面 ======== */
+    #printArea { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm 8mm; }
+      body { background: #fff; font-size: 11pt; }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block; }
+    }
+    .pr-page { font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif; color: #000; }
+    .pr-page + .pr-page { page-break-before: always; break-before: page; }
+    .pr-title { text-align: center; font-size: 18pt; font-weight: bold; margin: 0 0 2mm; }
+    .pr-sub { display: flex; justify-content: space-between; font-size: 10.5pt; margin-bottom: 2mm; }
+    table.pr { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
+    table.pr th, table.pr td { border: 1px solid #000; padding: 1.2mm 1.5mm; vertical-align: middle; }
+    table.pr th { background: #eee; font-weight: bold; text-align: center; white-space: pre-line; line-height: 1.25; }
+    table.pr thead { display: table-header-group; }
+    table.pr tr { page-break-inside: avoid; break-inside: avoid; }
+    table.pr td.c { text-align: center; white-space: nowrap; }
+    table.pr td.pre { white-space: pre-line; }
+    table.pr td.wrap { word-break: break-all; }
+    table.pr tr.tot td { font-weight: bold; background: #f4f4f4; }
+    .pr-sign { display: flex; margin-top: 6mm; font-size: 12pt; page-break-inside: avoid; break-inside: avoid; }
+    .pr-sign div { flex: 1; padding-right: 8mm; }
+    .pr-sign span { display: inline-block; border-bottom: 1px solid #000; width: 60%; margin-left: 2mm; height: 1.2em; vertical-align: bottom; }
+    .pr-note { font-size: 9pt; margin-top: 2mm; }
+  </style>
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 antialiased font-sans pb-16">
+<body>
+  <div id="loading"><div class="spin"></div><div id="loadingText">載入中...</div></div>
 
-  <!-- 頂部資訊與導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-amber-200">
-          🍱
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 id="topStoreName" class="font-bold text-lg md:text-xl text-slate-900 leading-tight">載入中...</h1>
-            <span id="orderStatusBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">收單中</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-0.5">
-            <span class="inline-flex items-center gap-1 font-medium text-slate-700">
-              <i class="fa-solid fa-calendar-day text-amber-500"></i> <span id="lblTopDining">用餐日期</span>：<span id="topDiningDateText">--</span>
-            </span>
-            <span class="inline-flex items-center gap-1 text-slate-600">
-              <i class="fa-solid fa-truck-fast text-sky-500"></i> <span id="lblTopDelivery">送達時間</span>：<span id="topDeliveryTimeText">--</span>
-            </span>
-          </div>
+  <!-- ===================== 一般人員 ===================== -->
+  <div id="staffView" class="hidden">
+    <header class="bar"><h1>零星加班登記</h1><span class="chip" id="meChip"></span></header>
+    <div class="wrap">
+      <div class="card">
+        <div class="profile-line">
+          <div class="who" id="profileText"></div>
+          <button class="ghost" id="editProfileBtn">修改</button>
         </div>
       </div>
-
-      <!-- 倒數計時與團主管理入口 -->
-      <div class="flex items-center gap-3 ml-auto">
-        <div id="countdownBox" class="bg-amber-50 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-lg flex items-center gap-2 text-sm shadow-inner">
-          <i class="fa-regular fa-clock text-amber-600"></i>
-          <div>
-            <div class="text-[10px] text-amber-600 uppercase font-semibold tracking-wider">截止倒數</div>
-            <div id="countdownText" class="font-mono font-bold text-amber-800 leading-tight">計算中...</div>
-          </div>
-        </div>
-        
-        <div id="lineUserChip" class="hidden text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-2 rounded-lg font-medium items-center gap-1.5">
-          <i class="fa-brands fa-line text-emerald-600 text-sm"></i>
-          <span id="lineUserName"></span>
-        </div>
-
-        <button id="adminAuthBtn" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 border border-slate-300">
-          <i class="fa-solid fa-lock text-amber-600" id="adminLockIcon"></i>
-          <span id="adminAuthBtnText">團主管理 (需密碼)</span>
-        </button>
-      </div>
+      <button class="pri big" id="newRecBtn">＋ 新增加班紀錄</button>
+      <div class="hint" style="margin:8px 4px 0">本表只登記<b>未滿 30 分鐘</b>的零星加班。時間請用 24 小時制，例如 1730。填錯可以自己修改或刪除。</div>
+      <div class="warnbox" style="margin-top:8px">⚠️ 此表格上所記錄的積、補時數，<b>仍需上電腦 key OF00</b>。此登記表僅提供核對，<b>不代表協助申請</b>。</div>
+      <div class="card" id="deadlineCard" style="margin-top:12px"></div>
+      <div class="period-h" style="margin-top:22px"><h3>📋 我的加班紀錄</h3><span>點「修改」可更正或刪除</span></div>
+      <div id="myList"></div>
+      <div class="foot"><button class="ghost" id="toAdminBtn">管理者登入</button></div>
     </div>
+  </div>
 
-    <!-- 一週多團梯次切換分頁導覽 -->
-    <div class="bg-slate-50 border-t border-slate-200/80 px-4 py-2">
-      <div class="max-w-6xl mx-auto flex items-center justify-between gap-3 overflow-x-auto">
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="flex items-center bg-white border border-slate-200 rounded-lg shadow-xs shrink-0">
-            <button id="prevWeekBtn" type="button" class="px-2.5 py-1.5 text-slate-500 hover:text-amber-600" title="上一週"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-            <span id="weekLabel" class="text-xs font-bold text-slate-700 px-1 whitespace-nowrap">--</span>
-            <button id="nextWeekBtn" type="button" class="px-2.5 py-1.5 text-slate-500 hover:text-amber-600" title="下一週"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-          </div>
-          <div id="groupTabsContainer" class="flex items-start gap-1.5">
-            <!-- 動態注入梯次頁籤 (含刪除按鈕) -->
-          </div>
+  <!-- ===================== 管理者 ===================== -->
+  <div id="adminView" class="hidden">
+    <header class="bar"><h1>零星加班統計 · 後台</h1><span class="chip" id="adminChip">管理者</span></header>
+    <div class="wrap wide">
+      <div class="card" id="adminLoginCard">
+        <h2>管理者登入</h2>
+        <div class="row">
+          <input type="password" id="adminPwd" placeholder="管理者密碼" autocomplete="current-password">
+          <button class="pri" id="adminLoginBtn" style="flex:0 0 auto">登入</button>
         </div>
-        <button id="addWeekGroupBtn" class="hidden text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1.5 rounded-lg transition shrink-0 flex items-center gap-1 shadow-xs">
-          <i class="fa-solid fa-plus"></i> 新增開團梯次
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-
-    <!-- ===================== 單日點餐畫面 ===================== -->
-    <div id="dayView" class="space-y-6">
-
-    <!-- 團主後台管理區塊 (受密碼保護) -->
-    <section id="adminPanel" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-md transition-all duration-300">
-      <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 mb-4 gap-2">
-        <div class="flex items-center gap-2 font-bold text-slate-800">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <i class="fa-solid fa-sliders text-amber-500"></i>
-          <span>團主管理中心（當前編輯：<span id="adminCurrentTabLabel" class="text-amber-600 font-black">週一團</span>）</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="shareLinkBtn" class="text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-share-nodes text-sm"></i> 分享此團訂餐連結
-          </button>
-          <button id="copyLineBtn" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs">
-            <i class="fa-brands fa-line text-sm"></i> 複製叫餐清單 (團主專用)
-          </button>
-          <button id="exportCsvBtn" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs">
-            <i class="fa-solid fa-file-csv text-sm"></i> 匯出 CSV (團主專用)
-          </button>
-          <button id="deleteGroupBtn" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-2.5 py-1.5 rounded-lg font-medium transition" title="刪除此開團梯次">
-            <i class="fa-regular fa-trash-can"></i> 刪除此團
-          </button>
-          <button id="lockAdminBtn" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium transition" title="登出並鎖定後台">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i> 登出鎖定
-          </button>
-        </div>
+        <div class="hint" id="backToStaff"></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- 左：時間管理 -->
-        <div class="space-y-3.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-layer-group text-amber-500"></i> 這一團的類型
-            </label>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" class="cat-btn border-2 rounded-lg py-1.5 text-xs font-bold" data-cat="餐點">🍱 餐點</button>
-              <button type="button" class="cat-btn border-2 rounded-lg py-1.5 text-xs font-bold" data-cat="飲料">🧋 飲料</button>
-              <button type="button" class="cat-btn border-2 rounded-lg py-1.5 text-xs font-bold" data-cat="團購">🛍️ 團購</button>
-            </div>
-            <p id="catHint" class="text-[11px] text-slate-400 mt-1"></p>
+      <div id="adminMain" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <button id="prevPeriod">◀</button>
+            <strong id="periodLabel" style="flex:0 0 auto"></strong>
+            <button id="nextPeriod">▶</button>
+            <input type="date" id="fromDate"> ～ <input type="date" id="toDate">
+            <select id="unitFilter"></select>
+            <select id="sortMode" title="排序方式">
+              <option value="date">排序：日期 → 單位 → 人員</option>
+              <option value="person">排序：單位 → 人員 → 日期</option>
+            </select>
+            <button id="reloadBtn">重新整理</button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-tag text-amber-500"></i> 梯次標籤名稱
-            </label>
-            <input type="text" id="tabNameInput" placeholder="例: 週一 (10/05)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <div class="stats" style="margin-top:12px">
+            <div class="stat"><b id="stCount">0</b><span>筆紀錄</span></div>
+            <div class="stat"><b id="stPeople">0</b><span>人</span></div>
+            <div class="stat"><b id="stDays">0</b><span>人次天數</span></div>
+            <div class="stat"><b id="stMin">0</b><span>總分鐘</span></div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-calendar-day text-amber-500"></i> 1. <span id="lblAdminDining">用餐日期</span>
-            </label>
-            <input type="date" id="diningDateInput" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-truck-fast text-sky-500"></i> 2. <span id="lblAdminDelivery">預計送達日期與時間</span>
-            </label>
-            <input type="datetime-local" id="deliveryTimeInput" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-regular fa-clock text-rose-500"></i> 3. 自動截止收單時間
-            </label>
-            <div class="flex gap-2">
-              <input type="datetime-local" id="cutoffTimeInput" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <button id="applyCutoffBtn" class="whitespace-nowrap px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition shadow-sm">
-                更新
-              </button>
-            </div>
-          </div>
-          <div class="flex gap-2 pt-1 border-t border-slate-200">
-            <button id="forceCloseBtn" class="flex-1 py-1.5 text-xs font-medium rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 transition">
-              <i class="fa-solid fa-lock"></i> 手動提前截止
-            </button>
-            <button id="reopenBtn" class="flex-1 py-1.5 text-xs font-medium rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition">
-              <i class="fa-solid fa-lock-open"></i> 重啟開放 (+30分)
-            </button>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="pri" id="printBtn">🖨 列印統計表</button>
+            <label style="font-size:14px;display:flex;gap:4px;align-items:center;flex:0 0 auto"><input type="checkbox" id="withSummary" checked style="width:auto"> 附每人合計頁</label>
+            <button id="xlsxBtn">⬇ 下載 Excel</button>
+            <button id="adminAddBtn">＋ 代填一筆</button>
+            <button id="settingsBtn">⚙ 設定</button>
+            <button class="ghost" id="adminLogoutBtn">登出</button>
           </div>
         </div>
 
-        <!-- 中：店家與菜單來源 -->
-        <div class="space-y-3.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-store text-indigo-500"></i> 此團店家名稱
-            </label>
-            <input type="text" id="storeNameInput" value="上野烤肉飯" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-regular fa-image text-indigo-500"></i> 菜單圖片網址 (URL)
-            </label>
-            <div class="flex gap-2">
-              <input type="text" id="menuUrlInput" placeholder="貼上菜單圖片網址 (https://...)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <button id="applyMenuUrlBtn" class="whitespace-nowrap px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition">
-                套用
-              </button>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">
-              <i class="fa-solid fa-upload text-indigo-500"></i> 或上傳菜單照片（存到團主的雲端硬碟）
-            </label>
-            <input type="file" id="menuFileInput" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200 cursor-pointer">
-          </div>
+        <div class="card">
+          <h2>明細</h2>
+          <div class="tbl-wrap"><table class="list" id="adminTable"></table></div>
         </div>
-
-        <!-- 右：預設快捷品項維護 -->
-        <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-semibold text-slate-600">
-                <i class="fa-solid fa-bolt text-amber-500"></i> 預設品項快捷鍵管理
-              </label>
-              <span class="text-[11px] text-slate-400">點選可帶入品項</span>
-            </div>
-            <div class="flex gap-1.5 mb-2">
-              <input type="text" id="newPresetName" placeholder="品名 (例: 烤肉飯)" class="w-3/5 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-              <input type="number" id="newPresetPrice" placeholder="金額" class="w-2/5 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-              <button id="addPresetBtn" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold whitespace-nowrap">
-                <i class="fa-solid fa-plus"></i> 新增
-              </button>
-            </div>
-            <div id="presetChipsContainer" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
-              <!-- 快捷鍵清單 -->
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-tight">
-            💡 提示：點擊快捷鍵會自動將品名與單價填入表單中最後一個品項，或自動加開一列。
-          </p>
+        <div class="card">
+          <h2>每人合計</h2>
+          <div class="tbl-wrap"><table class="list" id="sumTable"></table></div>
         </div>
-      </div>
-    </section>
-
-
-    <!-- 主工作區 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- 左側：菜單 & 訂餐表單 -->
-      <div class="lg:col-span-5 space-y-6">
-
-        <!-- 菜單參考卡片 -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-book-open text-amber-500"></i>
-              <span>菜單參考</span>
-            </h2>
-            <div class="flex items-center gap-2 text-xs text-slate-400">
-              <span><i class="fa-solid fa-magnifying-glass-plus"></i> 點擊圖片可放大</span>
-            </div>
-          </div>
-
-          <!-- 菜單圖片完整展開無截斷 -->
-          <div class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2 flex justify-center items-center overflow-hidden min-h-[140px]">
-            <img id="menuImage" 
-                 src="" 
-                 alt="店家菜單" 
-                 class="max-w-full h-auto object-contain rounded-lg shadow-sm cursor-zoom-in transition-transform duration-200 hover:opacity-95"
-                 title="點擊放大菜單全圖" />
-          </div>
-
-          <!-- 快捷點餐清單 -->
-          <div>
-            <div class="text-xs font-medium text-slate-500 mb-2">
-              快速點選快捷鍵（點擊自動帶入或加開一列）：
-            </div>
-            <div id="quickSelectChips" class="flex flex-wrap gap-2">
-              <!-- 快捷按鈕清單 -->
-            </div>
-          </div>
-        </div>
-
-        <!-- 訂餐表單卡片 -->
-        <div class="relative bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          
-          <!-- 截止防呆遮罩 -->
-          <div id="formLockedOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] rounded-2xl z-20 flex flex-col items-center justify-center p-6 text-center text-white">
-            <div class="w-16 h-16 rounded-full bg-rose-500/90 flex items-center justify-center text-2xl mb-3 shadow-lg">
-              <i class="fa-solid fa-lock"></i>
-            </div>
-            <h3 class="text-lg font-bold">已過截止收單時間</h3>
-            <p class="text-sm text-slate-200 mt-1 max-w-xs">本梯次訂單已經結單，目前無法再新增餐點。如需加點請直接聯絡發起人。</p>
-          </div>
-
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-pen-to-square text-amber-500"></i>
-              <span>填寫訂餐資料</span>
-            </h2>
-            <span class="text-xs text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full font-medium">支援單位代表一次點多份</span>
-          </div>
-
-          <form id="orderForm" class="space-y-4">
-            
-            <!-- 訂餐人與單位基本資料區 -->
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">
-                    部門 / 單位 <span class="text-rose-500">*</span>
-                  </label>
-                  <input type="text" id="deptInput" required placeholder="例如：業務一部、研發組" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">
-                    訂餐人姓名 / 代表人 <span class="text-rose-500">*</span>
-                  </label>
-                  <input type="text" id="userNameInput" required placeholder="例如：王小明" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">
-                  連絡電話 / 分機 <span class="text-rose-500">*</span>
-                </label>
-                <input type="text" id="phoneInput" required placeholder="例如：分機 #1234 或 0912-345678" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
-              </div>
-            </div>
-
-            <!-- 餐點品項列表 -->
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <i class="fa-solid fa-utensils text-amber-500"></i> 餐點品項清單 <span class="text-rose-500">*</span>
-                </span>
-                <button type="button" id="addItemRowBtn" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1">
-                  <i class="fa-solid fa-plus"></i> 增加餐點品項
-                </button>
-              </div>
-
-              <div id="itemRowsContainer" class="space-y-3">
-                <!-- 動態注入餐點列 -->
-              </div>
-            </div>
-
-            <!-- 本次送出合計預覽 -->
-            <div class="bg-amber-50/80 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between">
-              <div>
-                <span class="text-xs text-amber-900 font-medium">本次填寫總計：</span>
-                <span id="formTotalCount" class="text-xs text-amber-700 font-bold ml-1">共 1 份</span>
-              </div>
-              <span class="text-xl font-black text-amber-600">$<span id="formSubtotal">0</span></span>
-            </div>
-
-            <button type="submit" id="submitOrderBtn" class="w-full py-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white rounded-xl font-bold text-sm shadow-md shadow-amber-200 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-check"></i> 確認送出此部門訂餐
-            </button>
-          </form>
-        </div>
-
-      </div>
-
-      <!-- 右側：統計與點餐明細 -->
-      <div class="lg:col-span-7 space-y-6">
-
-        <!-- 數據統計 -->
-        <div class="grid grid-cols-3 gap-3">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
-            <span class="text-xs font-semibold text-slate-400 mb-1">總點餐代表/人</span>
-            <span id="statPeopleCount" class="text-2xl font-black text-slate-800">0</span>
-            <span class="text-[11px] text-slate-400 mt-0.5">組部門/代表</span>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
-            <span class="text-xs font-semibold text-slate-400 mb-1">總訂購份數</span>
-            <span id="statTotalQty" class="text-2xl font-black text-indigo-600">0</span>
-            <span class="text-[11px] text-slate-400 mt-0.5">份餐點</span>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-white to-amber-50 shadow-sm flex flex-col items-center text-center">
-            <span class="text-xs font-semibold text-amber-800 mb-1">訂單合計總額</span>
-            <span class="text-2xl font-black text-amber-600">$<span id="statTotalAmount">0</span></span>
-            <span class="text-[11px] text-amber-700/80 mt-0.5">自動加總</span>
-          </div>
-        </div>
-
-        <!-- 品項彙總（依部門分組分袋彙總） -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2">
-              <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <i class="fa-solid fa-boxes-packing text-amber-500"></i>
-                <span>叫餐與分裝彙總</span>
-              </h3>
-              <span id="summaryBadge" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">共 0 個部門</span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="toggleContactBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition flex items-center gap-1">
-                <i class="fa-regular fa-eye-slash text-slate-500"></i>
-                <span id="toggleContactText">顯示聯絡資訊</span>
-              </button>
-
-              <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium border border-slate-200">
-                <button type="button" id="viewModeDeptBtn" class="px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition font-bold">
-                  <i class="fa-solid fa-building mr-1 text-amber-500"></i>依部門分袋
-                </button>
-                <button type="button" id="viewModeItemBtn" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition">
-                  <i class="fa-solid fa-list mr-1"></i>全單品項總計
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div id="summaryContainer" class="space-y-3">
-            <!-- 動態注入分裝卡片 -->
-          </div>
-        </div>
-
-        <!-- 明細清單表格 -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2">
-              <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-receipt text-amber-500"></i>
-                <span>點餐明細清單</span>
-              </h2>
-              <span id="orderListBadge" class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">0 筆</span>
-              <span id="syncStatus" class="text-[11px] text-slate-400"></span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button id="clearAllBtn" class="hidden text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-lg font-medium transition" title="清空此梯次所有訂單">
-                <i class="fa-regular fa-trash-can"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- 醒目防呆標語提示 -->
-          <div class="bg-amber-50/90 border border-amber-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs text-amber-900 font-medium">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 flex-shrink-0 text-sm"></i>
-            <span>只能刪除自己送出的餐點（截止前）；如要修改請刪掉重新下單，其他問題請聯絡團主</span>
-          </div>
-
-          <!-- 表格本體 -->
-          <div class="overflow-x-auto pt-1">
-            <table class="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 bg-slate-50/70">
-                  <th class="py-2.5 px-3">#</th>
-                  <th class="py-2.5 px-3">部門/單位</th>
-                  <th class="py-2.5 px-3">姓名/代表</th>
-                  <th class="py-2.5 px-3">電話/分機</th>
-                  <th class="py-2.5 px-3">餐點名稱</th>
-                  <th class="py-2.5 px-3 text-right">單價</th>
-                  <th class="py-2.5 px-3 text-center">份數</th>
-                  <th class="py-2.5 px-3 text-right">小計</th>
-                  <th class="py-2.5 px-3">備註</th>
-                  <th class="py-2.5 px-3 text-center">付款</th>
-                  <th class="py-2.5 px-3 text-center">操作</th>
-                </tr>
-              </thead>
-              <tbody id="ordersTableBody" class="divide-y divide-slate-100">
-                <!-- 動態注入訂單列 -->
-              </tbody>
-              <tfoot id="tableFoot" class="border-t-2 border-slate-300 font-bold bg-slate-50/50">
-                <tr>
-                  <td colspan="6" class="py-3 px-3 text-slate-700">合計</td>
-                  <td id="footTotalQty" class="py-3 px-3 text-center text-indigo-600 font-black">0</td>
-                  <td id="footTotalAmount" class="py-3 px-3 text-right text-amber-600 font-black text-base">$0</td>
-                  <td colspan="3"></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    </div>
-    <!-- ===================== /單日點餐畫面 ===================== -->
-
-    <!-- ===================== 本週總覽畫面 ===================== -->
-    <section id="overviewView" class="hidden space-y-6">
-
-      <!-- 團主：本週管理（收款設定、對帳、複製下週） -->
-      <div id="adminWeekPanel" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-md space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2 font-bold text-slate-800">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <i class="fa-solid fa-sliders text-amber-500"></i>
-            <span>團主本週管理（<span id="adminWeekLabel" class="text-amber-600 font-black"></span>）</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="shareWeekBtn" class="text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5">
-              <i class="fa-solid fa-share-nodes"></i> 分享本週訂餐連結
-            </button>
-            <button id="copyWeekBtn" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5">
-              <i class="fa-solid fa-copy"></i> 複製本週菜單到下週
-            </button>
-            <button id="copyUnpaidBtn" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5">
-              <i class="fa-brands fa-line"></i> 複製未付款名單
-            </button>
-            <button id="lockAdminBtn2" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium transition">
-              <i class="fa-solid fa-arrow-right-from-bracket"></i> 登出鎖定
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <!-- 收款設定（已停用：只收現金） -->
-          <div class="hidden space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-indigo-500"></i> 收款設定</div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="pay-vis-opt cursor-pointer border-2 rounded-lg px-2 py-1.5 text-center text-xs font-bold" data-v="">
-                <input type="radio" name="payInfoVisible" value="" class="hidden"> 🔓 公開帳號
-              </label>
-              <label class="pay-vis-opt cursor-pointer border-2 rounded-lg px-2 py-1.5 text-center text-xs font-bold" data-v="隱藏">
-                <input type="radio" name="payInfoVisible" value="隱藏" class="hidden"> 🔒 隱藏帳號
-              </label>
-            </div>
-            <p id="payVisHint" class="text-[11px] text-slate-500 leading-snug"></p>
-            <div class="grid grid-cols-3 gap-2">
-              <input id="setBankCode" type="text" inputmode="numeric" placeholder="銀行代碼" class="col-span-1 text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-              <input id="setBankName" type="text" placeholder="銀行名稱" class="col-span-2 text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-            </div>
-            <input id="setBankAccount" type="text" inputmode="numeric" placeholder="收款帳號" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-mono">
-            <input id="setAccountName" type="text" placeholder="戶名" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-            <textarea id="setPayNote" rows="2" placeholder="付款說明，例如：轉帳後請回報後五碼；現金請交給部門代表或團主" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"></textarea>
-            <button id="saveSettingsBtn" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold">儲存收款設定</button>
-          </div>
-
-          <!-- 本週收款對帳 -->
-          <div class="lg:col-span-3 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-scale-balanced text-amber-500"></i> 本週收款對帳</div>
-              <div class="flex flex-wrap items-center gap-2">
-              <button id="reconConfirmAllBtn" type="button" class="hidden text-[11px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-md"><i class="fa-solid fa-check-double"></i> 全部確認收款</button>
-              <button id="reconSettleAllBtn" type="button" class="hidden text-[11px] bg-slate-800 hover:bg-slate-900 text-white font-bold px-2.5 py-1 rounded-md"><i class="fa-solid fa-broom"></i> 一鍵全部結清</button>
-              <label class="text-xs text-slate-500 flex items-center gap-1.5 cursor-pointer">
-                <input id="reconOnlyOpen" type="checkbox" checked class="accent-amber-500"> 只顯示還沒結清的人
-              </label>
-              </div>
-            </div>
-            <div id="reconSummary" class="grid grid-cols-3 gap-2 text-center"></div>
-            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-              <table class="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr class="text-xs font-bold text-slate-500 bg-slate-50 border-b border-slate-200">
-                    <th class="py-2 px-3">部門 / 訂餐人</th>
-                    <th class="py-2 px-3 text-right">本週</th>
-                    <th class="py-2 px-3 text-right">已付</th>
-                    <th class="py-2 px-3 text-right">待確認</th>
-                    <th class="py-2 px-3 text-right">未付</th>
-                    <th class="py-2 px-3 text-center">操作</th>
-                  </tr>
-                </thead>
-                <tbody id="reconTableBody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-            <p class="text-[11px] text-slate-400">💡 「待確認」是對方按了「我已付款」的金額，核對入帳後按「確認收款」。收到現金可直接按「收到現金」。要一次處理全部，按右上「全部確認收款」（只處理待確認）或「一鍵全部結清」（待確認＋未付現金一起結清）。單筆要改回未付，到各天的明細表點付款狀態即可。</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 本週菜單一覽 -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <h2 class="font-bold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-calendar-week text-amber-500"></i>
-            <span>本週菜單一覽</span>
-            <span id="weekCardsBadge" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium"></span>
-          </h2>
-          <span class="text-xs text-slate-400">點卡片進入當天點餐</span>
-        </div>
-        <div id="weekCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3"></div>
-      </div>
-
-      <!-- 我的本週訂單 + 收款資訊 -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-receipt text-amber-500"></i>
-              <span>我的本週訂單</span>
-            </h2>
-            <div class="flex items-center gap-2">
-              <button id="selectAllUnpaidBtn" type="button" class="text-xs border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium">全選未付</button>
-              <button id="openPayModalBtn" type="button" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5">
-                <i class="fa-solid fa-hand-holding-dollar"></i> 我已付款（勾選的）
-              </button>
-            </div>
-          </div>
-          <div id="mySummary" class="grid grid-cols-3 gap-2 text-center"></div>
-          <div id="myOrdersContainer" class="space-y-3"></div>
-          <div id="myOtherWeeks" class="hidden text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5"></div>
-        </div>
-
-        <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-          <h2 class="font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3">
-            <i class="fa-solid fa-building-columns text-indigo-500"></i>
-            <span>付款方式</span>
-          </h2>
-          <div id="payInfoBox" class="space-y-3 text-sm"></div>
-        </div>
-      </div>
-    </section>
-    <!-- ===================== /本週總覽畫面 ===================== -->
-
-  </main>
-
-  <!-- 回報付款 Modal -->
-  <div id="payModal" class="fixed inset-0 z-50 bg-black/70 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="text-center space-y-1">
-        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-xl mb-2">
-          <i class="fa-solid fa-hand-holding-dollar"></i>
-        </div>
-        <h3 class="font-bold text-lg text-slate-900">回報付款</h3>
-        <p class="text-xs text-slate-500">付完款後在這裡回報，團主核對後會標記為「已付款」</p>
-      </div>
-      <div id="payModalItems" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm space-y-1"></div>
-      <div class="hidden grid grid-cols-2 gap-2">
-        <label class="pay-method-opt cursor-pointer border-2 rounded-xl p-3 text-center text-sm font-bold" data-method="轉帳">
-          <input type="radio" name="payMethod" value="轉帳" class="hidden" checked>
-          <i class="fa-solid fa-building-columns block text-lg mb-1"></i> 銀行轉帳
-        </label>
-        <label class="pay-method-opt cursor-pointer border-2 rounded-xl p-3 text-center text-sm font-bold" data-method="現金">
-          <input type="radio" name="payMethod" value="現金" class="hidden">
-          <i class="fa-solid fa-money-bill-wave block text-lg mb-1"></i> 現金
-        </label>
-      </div>
-      <div id="payTransferFields" class="space-y-2">
-        <div id="payModalBank" class="text-xs bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-lg p-2.5"></div>
-        <label class="block text-xs font-bold text-slate-700">轉出帳號後五碼 <span class="text-rose-500">*</span></label>
-        <input id="payLast5" type="text" inputmode="numeric" maxlength="5" placeholder="例如 12345" class="w-full text-center tracking-[0.4em] font-mono text-lg border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
-      </div>
-      <div id="payCashFields" class="hidden space-y-2">
-        <div class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-2.5">💵 本系統只收<b>現金</b>，請交給團主或部門代表</div>
-        <label class="block text-xs font-bold text-slate-700">交給誰？（選填）</label>
-        <input id="payCashNote" type="text" maxlength="50" placeholder="例如：已交給業務部小明" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
-      </div>
-      <div id="payModalError" class="hidden text-xs text-rose-600 text-center font-medium"></div>
-      <div class="flex gap-2 pt-1">
-        <button type="button" id="payCancelBtn" class="flex-1 py-2.5 text-sm font-bold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">取消</button>
-        <button type="button" id="paySubmitBtn" class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm">送出回報</button>
       </div>
     </div>
   </div>
 
-  <!-- 團主密碼驗證 Modal -->
-  <div id="passwordModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-      <div class="text-center space-y-1">
-        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-xl mb-2">
-          <i class="fa-solid fa-shield-halved"></i>
-        </div>
-        <h3 class="font-bold text-lg text-slate-900">團主專屬管理驗證</h3>
-        <p class="text-xs text-slate-500">請輸入團主專屬管理密碼以進入後台</p>
+  <!-- ===================== 個人資料 ===================== -->
+  <div class="modal hidden" id="profileModal">
+    <div class="sheet">
+      <div class="sheet-h"><h2>個人資料</h2></div>
+      <div class="card">
+        <div class="hint">第一次使用請填寫，之後會自動帶入。</div>
+        <label class="f">單位 <b>*</b></label>
+        <select id="pfUnit"></select>
+        <label class="f">員工代號 <b>*</b></label>
+        <input id="pfEmp" inputmode="numeric" placeholder="例：1477">
+        <label class="f">姓名 <b>*</b></label>
+        <input id="pfName" placeholder="請填本名">
+        <label class="f">身分 <b>*</b></label>
+        <select id="pfType"><option value="">請選擇</option><option value="正式">正式</option><option value="兼職">兼職</option></select>
+        <div class="hint err" id="pfErr"></div>
       </div>
-      <form id="passwordForm" class="space-y-3">
-        <div>
-          <input type="password" id="adminPasswordInput" required placeholder="請輸入管理密碼" class="w-full text-center tracking-widest text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
-          <div id="passwordErrorMsg" class="hidden text-xs text-rose-600 mt-1 text-center font-medium">密碼錯誤，請重新輸入！</div>
+      <div class="sheet-f">
+        <button id="pfCancel">取消</button>
+        <button class="pri" id="pfSave">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 加班紀錄表單 ===================== -->
+  <div class="modal hidden" id="recModal">
+    <div class="sheet">
+      <div class="sheet-h"><h2 id="recTitle">新增加班紀錄</h2><button class="ghost" id="recClose">✕</button></div>
+
+      <div class="card hidden" id="recWhoCard">
+        <h2>人員</h2>
+        <div class="row">
+          <div><label class="f">單位 <b>*</b></label><select id="rfUnit"></select></div>
+          <div><label class="f">員工代號 <b>*</b></label><input id="rfEmp" inputmode="numeric"></div>
+          <div><label class="f">姓名 <b>*</b></label><input id="rfName"></div>
+          <div><label class="f">身分</label><select id="rfType"><option value="">（依個人資料）</option><option value="正式">正式</option><option value="兼職">兼職</option></select></div>
         </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" id="cancelPasswordBtn" class="flex-1 py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition">取消</button>
-          <button type="submit" class="flex-1 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition">驗證登入</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><label class="f">加班日期 <b>*</b></label><input type="date" id="rfDate"></div>
+          <div><label class="f">班別 <b>*</b></label><select id="rfShift"></select></div>
         </div>
-      </form>
+        <div class="row">
+          <div><label class="f">開始時間 <b>*</b></label><input id="rfStart" class="t24" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例：1200"></div>
+          <div><label class="f">結束時間 <b>*</b></label><input id="rfEnd" class="t24" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例：1215"></div>
+        </div>
+        <div style="margin-top:8px" id="rfMinutes"></div>
+      </div>
+
+      <div class="card">
+        <h2>加班理由</h2>
+        <label class="f" style="margin-top:0">加班類型 <b>*</b></label>
+        <div class="kind-row">
+          <button type="button" class="kind" data-kind="patient">🩺 和病人有關<small>要填病歷號</small></button>
+          <button type="button" class="kind" data-kind="other">📋 其他加班事件<small>行政、環境整理、教學等</small></button>
+        </div>
+        <div id="patientBox" class="hidden">
+          <div class="row">
+            <div><label class="f">最後一位病人病歷號 <b>*</b></label><input id="rfChart" inputmode="numeric" placeholder="例：729389"></div>
+            <div><label class="f">病人姓名（選填）</label><input id="rfPatient" placeholder="例：王家棉"></div>
+          </div>
+          <div class="hint" id="rfPatientHint">為了個資保護，姓名只會存成遮罩後的樣子，例如：王家棉 → 王0棉</div>
+        </div>
+        <label class="f">加班理由 <b>*</b></label>
+        <textarea id="rfReason" placeholder="例：協助李醫師做胃大鏡、核對檢體"></textarea>
+        <div class="hint" id="rfPreview"></div>
+      </div>
+
+      <div class="card">
+        <h2>加補時間（選填）</h2>
+        <div class="hint" style="margin-bottom:8px">當天有提早上班、延後下班或少上的時段，請在這裡加一段。時數會自動計算。</div>
+        <div class="warnbox" style="margin:0 0 8px">⚠️ 此表格上所記錄的積、補時數，<b>仍需上電腦 key OF00</b>。此登記表僅提供核對，<b>不代表協助申請</b>。</div>
+        <div id="adjList"></div>
+        <button id="adjAdd">＋ 新增一段</button>
+        <div class="hint" id="adjPreview"></div>
+      </div>
+
+      <div class="card"><div class="hint err" id="rfErr"></div></div>
+      <div class="sheet-f">
+        <button class="danger hidden" id="rfDelete">刪除</button>
+        <button class="pri" id="rfSave">儲存</button>
+      </div>
     </div>
   </div>
 
-  <!-- 點擊放大圖片燈箱 Modal -->
-  <div id="imageModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="relative max-w-5xl max-h-[90vh] flex flex-col items-center">
-      <button id="closeModalBtn" class="absolute -top-12 right-0 text-white hover:text-amber-400 text-3xl font-bold transition">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-      <img id="modalImg" src="" alt="菜單放大圖" class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl">
-      <p class="text-white/80 text-xs mt-3 flex items-center gap-1">
-        <i class="fa-solid fa-circle-info"></i> 可按 Esc 鍵或點擊任意處關閉放大圖
-      </p>
+  <!-- ===================== 後台設定 ===================== -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="sheet">
+      <div class="sheet-h"><h2>報表設定</h2></div>
+      <div class="card">
+        <label class="f">報表標題</label>
+        <input id="stTitle">
+        <label class="f">簽名欄（用逗號分隔）</label>
+        <input id="stSigners" placeholder="護理長,督導,主任">
+        <label class="f">統計週期開始日（每月幾號）</label>
+        <input id="stDay" type="number" min="1" max="28">
+        <div class="hint">例如填 21：統計期間就是 9/21～10/20。<br>班別代號和單位請直接到試算表的「班別」「單位」分頁修改。</div>
+      </div>
+      <div class="card">
+        <h2>⏰ 截止時間</h2>
+        <div class="row">
+          <div><label class="f">期間結束後第幾天截止</label><input id="stLockDays" type="number" min="0" max="15"></div>
+          <div><label class="f">截止時刻（24 小時制）</label><input id="stLockTime" class="t24" inputmode="numeric" maxlength="5" placeholder="2355"></div>
+        </div>
+        <div class="hint" id="stLockHint"></div>
+      </div>
+      <div class="card">
+        <h2>🔔 LINE 群組自動提醒</h2>
+        <div class="row">
+          <div><label class="f">每月幾號提醒「登記截止」（可填多個，用逗號隔開）</label><input id="stRemindDays" placeholder="20"></div>
+          <div><label class="f">幾點發送（6～22）</label><input id="stRemindHour" type="number" min="6" max="22"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="stMonthEnd" style="width:auto">每月最後一天另外提醒「上電腦 key OF00 申請積補時數」（同一時間發送）</label>
+        <div id="remStatus" class="hint" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="remTest" style="flex:0 0 auto">測試：登記截止提醒</button>
+          <button id="remTest2" style="flex:0 0 auto">測試：月底積補提醒</button>
+          <button id="remUnbind" class="danger" style="flex:0 0 auto">解除綁定群組</button>
+        </div>
+      </div>
+      <div class="sheet-f">
+        <button id="stCancel">取消</button>
+        <button class="pri" id="stSave">儲存</button>
+      </div>
     </div>
   </div>
 
-  <!-- 載入中 / 錯誤畫面 -->
-  <div id="loadingOverlay" class="fixed inset-0 z-[60] bg-slate-100 flex items-center justify-center p-6">
-    <div class="text-center space-y-3 max-w-sm">
-      <div id="loadingIcon" class="w-14 h-14 mx-auto rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-md animate-pulse">🍱</div>
-      <div id="loadingText" class="font-bold text-slate-700">正在連線訂餐系統...</div>
-      <div id="loadingDetail" class="text-xs text-slate-500 leading-relaxed"></div>
-      <button id="loadingRetryBtn" class="hidden text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-lg">重新載入</button>
-    </div>
-  </div>
+  <div id="printArea"></div>
+  <div id="toast"></div>
 
-  <!-- 底部小提示 -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg max-w-[90vw] text-center"></div>
-
-  <!-- JavaScript 邏輯 -->
   <script>
-    // =====================================================================
-    //  設定區
-    // =====================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwmjqmgHJ7EMQdgegNenPxf9hJ1cbxfPvDWiEh2iQipMqrJVeZ91PqGo2Q08VZVzDXS/exec';
-    const LIFF_ID = '2012308174-HTXnnlh8';
-    // =====================================================================
-
-    const POLL_MS = 15000;          // 每 15 秒自動同步
-    const OVERVIEW = '__overview__';
-    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80';
-    const PAY_UNPAID = '未付', PAY_REPORTED = '已回報', PAY_PAID = '已付款';
-    const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
-
-    let weeklyGroups = [];
-    let settings = {};
-    let activeGroupId = OVERVIEW;
-    let viewWeek = '';              // 目前檢視的週一（YYYY-MM-DD）
-    let isAdminAuthenticated = false;
-    let adminPanelOpen = true;
-    let adminToken = safeStorage('get', 'lunch_admin_token') || '';
-    let summaryViewMode = 'dept';
-    let showContactInSummary = false;
-    const myChecked = new Set();     // 我的訂單裡勾選要付款的 id
-
-    let lineIdToken = '';
-    let lineDecoded = null;
-    let lineName = '';
-
-    let mutationSeq = 0;
-    let pendingSaves = 0;
-    let saveTimer = null;
-    let lastSyncAt = 0;
-
-    /* ---------------- 小工具 ---------------- */
-
-    function safeStorage(op, key, val) {
-      try {
-        if (op === 'get') return localStorage.getItem(key);
-        if (op === 'set') localStorage.setItem(key, val);
-        if (op === 'del') localStorage.removeItem(key);
-      } catch (e) { return null; }
-    }
-
-    function formatDate(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function formatDateTimeLocal(d) {
-      return `${formatDate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-    function parseDay(s) {
-      const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
-    }
-    function addDays(s, n) {
-      const d = parseDay(s) || new Date();
-      d.setDate(d.getDate() + n);
-      return formatDate(d);
-    }
-    function mondayOf(s) {
-      const d = parseDay(s) || new Date();
-      d.setDate(d.getDate() - ((d.getDay() || 7) - 1));
-      return formatDate(d);
-    }
-    function md(s) {          // 11/2
-      const d = parseDay(s);
-      return d ? `${d.getMonth() + 1}/${d.getDate()}` : '--';
-    }
-    function mdw(s) {         // 11/2（一）
-      const d = parseDay(s);
-      return d ? `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAY[d.getDay()]}）` : '未指定日期';
-    }
-    function money(n) { return '$' + (Number(n) || 0).toLocaleString(); }
-
-    function escapeHtml(string) {
-      if (string === null || string === undefined || string === '') return '';
-      return String(string)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    }
-
-    let toastTimer = null;
-    function toast(msg, ms = 2600) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
-    }
-
-    async function copyText(text, okMsg) {
-      try {
-        await navigator.clipboard.writeText(text);
-        alert(okMsg);
-      } catch (e) {
-        prompt('請手動複製以下文字：', text);
-      }
-    }
-
-    const isOverview = () => activeGroupId === OVERVIEW;
-
-    function getActiveGroup() {
-      return weeklyGroups.find(g => g.id === activeGroupId) || null;
-    }
-
-    function groupsInWeek(monday) {
-      return weeklyGroups.filter(g => mondayOf(g.diningDate) === monday);
-    }
-
-    const isTreat = () => false;   // 請客模式已取消
-
-    // 飲料團：名稱或店家含關鍵字就自動開啟甜度／冰塊
-    const DRINK_WORDS = /飲料|飲品|手搖|咖啡|茶飲|果汁/;
-    const SHOP_WORDS = /團購|代購|團媽/;
-    // 類型：團主有選就用選的；沒選就照名稱判斷
-    const CATS = {
-      '餐點': { icon: '🍱', tag: 'bg-amber-100 text-amber-800', head: 'text-amber-700', active: 'bg-amber-500 border-amber-500 text-white',
-                dining: '用餐日期', delivery: '送達時間', adminDelivery: '預計送達日期與時間', verb: '去點餐',
-                noteLabel: '備註需求', notePh: '例如：飯少、微辣、不要蔥', warn: true },
-      '飲料': { icon: '🧋', tag: 'bg-teal-100 text-teal-800', head: 'text-teal-700', active: 'bg-teal-500 border-teal-500 text-white',
-                dining: '用餐日期', delivery: '送達時間', adminDelivery: '預計送達日期與時間', verb: '去點飲料',
-                noteLabel: '其他備註（加料等）', notePh: '例如：加珍珠、換燕麥奶', warn: true },
-      '團購': { icon: '🛍️', tag: 'bg-violet-100 text-violet-800', head: 'text-violet-700', active: 'bg-violet-500 border-violet-500 text-white',
-                dining: '取貨日期', delivery: '到貨時間', adminDelivery: '預計到貨日期與時間', verb: '去下單',
-                noteLabel: '備註（口味／規格／尺寸）', notePh: '例如：原味、大包裝、2 盒', warn: false }
-    };
-    function categoryOf(g) {
-      if (!g) return '餐點';
-      if (CATS[g.category]) return g.category;
-      const text = `${g.tabLabel || ''} ${g.storeName || ''}`;
-      if (DRINK_WORDS.test(text)) return '飲料';
-      if (SHOP_WORDS.test(text)) return '團購';
-      return '餐點';
-    }
-    const catInfo = g => CATS[categoryOf(g)];
-    const isDrink = g => categoryOf(g) === '飲料';
-    const SUGAR_OPTS = ['正常糖', '少糖', '半糖', '微糖', '一分糖', '無糖', '不調整'];
-    const ICE_OPTS = ['正常冰', '少冰', '微冰', '去冰', '完全去冰', '常溫', '溫', '熱', '不調整'];
-    let formMode = null;          // 目前點餐表單是哪一種類型
-
-    // 品名 + 甜度冰塊 →「珍珠奶茶（半糖・少冰）」
-    function drinkItemName(item, sugar, ice) {
-      const parts = [sugar, ice].filter(x => x && x !== '不調整');
-      return parts.length ? `${item}（${parts.join('・')}）` : item;
-    }
-
-    // 換團時，如果飲料／便當模式不同，就重建點餐表單
-    function syncFormMode() {
-      const g = getActiveGroup();
-      const want = categoryOf(g);
-      if (formMode === want) return;
-      formMode = want;
-      itemRowsContainer.innerHTML = '';
-      createItemRow();
-    }
-
-    function isGroupClosed(g) {
-      if (!g) return true;
-      if (g.isForceClosed) return true;
-      const t = new Date(g.cutoffTime).getTime();
-      return isNaN(t) || t - Date.now() <= 0;
-    }
-
-    function remainText(g) {
-      if (g.isForceClosed) return '🔒 已截止';
-      const diff = new Date(g.cutoffTime).getTime() - Date.now();
-      if (isNaN(diff) || diff <= 0) return '🔒 已截止';
-      const d = Math.floor(diff / 86400000);
-      const h = Math.floor((diff % 86400000) / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      if (d > 0) return `⏰ 剩 ${d} 天 ${h} 小時`;
-      return `⏰ 剩 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    function orderLink(params) {
-      const base = LIFF_ID ? `https://liff.line.me/${LIFF_ID}` : (location.origin + location.pathname);
-      const q = new URLSearchParams(params || {}).toString();
-      return q ? `${base}?${q}` : base;
-    }
-
-    function payBadge(o, clickable, treat) {
-      if (treat) return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border bg-pink-50 text-pink-700 border-pink-200">🎁 請客</span>';
-      const map = {
-        [PAY_PAID]: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-        [PAY_REPORTED]: 'bg-amber-100 text-amber-800 border-amber-200',
-        [PAY_UNPAID]: 'bg-slate-100 text-slate-500 border-slate-200'
-      };
-      const icon = { [PAY_PAID]: '✅', [PAY_REPORTED]: '🔔', [PAY_UNPAID]: '⏳' }[o.payStatus] || '⏳';
-      const detail = [o.payMethod, o.payNote ? (o.payMethod === '轉帳' ? `後五碼 ${o.payNote}` : o.payNote) : ''].filter(Boolean).join('・');
-      const label = o.payStatus === PAY_REPORTED ? '待確認' : (o.payStatus || PAY_UNPAID);
-      const tag = clickable ? 'button' : 'span';
-      return `<${tag} ${clickable ? `type="button" data-pay-id="${escapeHtml(o.id)}"` : ''} title="${escapeHtml(detail)}"
-        class="${clickable ? 'pay-toggle-btn hover:ring-2 hover:ring-amber-300 ' : ''}inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border ${map[o.payStatus] || map[PAY_UNPAID]}">
-        ${icon} ${label}</${tag}>${detail ? `<div class="text-[10px] text-slate-400 mt-0.5 whitespace-nowrap">${escapeHtml(detail)}</div>` : ''}`;
-    }
-
-    /* ---------------- 與後端溝通 ---------------- */
-
-    async function api(action, payload = {}) {
-      if (!API_URL) throw Object.assign(new Error('尚未設定 API_URL'), { code: 'NO_API' });
-      checkLineTokenFresh();
-      let res;
-      try {
-        res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, idToken: lineIdToken, adminToken, ...payload })
-        });
-      } catch (e) {
-        throw Object.assign(new Error('網路連線失敗，請檢查網路後再試一次'), { code: 'NETWORK' });
-      }
-      let json;
-      try { json = await res.json(); } catch (e) {
-        throw Object.assign(new Error('伺服器回應格式錯誤（請確認 Apps Script 已部署為「所有人」可存取）'), { code: 'BAD_RESPONSE' });
-      }
-      if (!json.ok) {
-        if (json.error === 'TOKEN_INVALID') relogin();
-        if (json.error === 'ADMIN_REQUIRED') setAdminState(false);
-        throw Object.assign(new Error(json.message || json.error), { code: json.error });
-      }
-      if (adminToken && json.isAdmin === false) setAdminState(false);
-      return json.data;
-    }
-
-    function applyState(data, { fillInputs = false } = {}) {
-      if (!data || !Array.isArray(data.groups)) return;
-      weeklyGroups = data.groups;
-      settings = data.settings || {};
-      if (!isOverview()) {
-        const g = getActiveGroup();
-        if (!g) { activeGroupId = OVERVIEW; fillInputs = true; }
-        else viewWeek = mondayOf(g.diningDate);   // 改了日期就跟著換週
-      }
-      lastSyncAt = Date.now();
-      renderAll(fillInputs);
-    }
-
-    async function refresh({ silent = true } = {}) {
-      if (pendingSaves > 0 || saveTimer) return;
-      const seqAtStart = mutationSeq;
-      try {
-        const data = await api('getAll');
-        if (seqAtStart !== mutationSeq || pendingSaves > 0 || saveTimer) return;
-        applyState(data);
-      } catch (e) {
-        if (!silent) alert(e.message);
-        setSyncStatus('⚠️ 同步失敗');
-      }
-    }
-
-    async function mutate(action, payload, { fillInputs = false, button = null } = {}) {
-      mutationSeq++;
-      pendingSaves++;
-      const oldHtml = button ? button.innerHTML : '';
-      if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 處理中...'; }
-      setSyncStatus('儲存中...');
-      try {
-        const data = await api(action, payload);
-        mutationSeq++;
-        applyState(data, { fillInputs });
-        return data;
-      } finally {
-        pendingSaves--;
-        if (button) { button.disabled = false; button.innerHTML = oldHtml; }
-      }
-    }
-
-    function groupPayload(g) {
-      return {
-        id: g.id, tabLabel: g.tabLabel, storeName: g.storeName,
-        diningDate: g.diningDate, deliveryTime: g.deliveryTime, cutoffTime: g.cutoffTime,
-        isForceClosed: !!g.isForceClosed, menuImgSrc: g.menuImgSrc, presets: g.presets || [],
-        category: g.category || ''
-      };
-    }
-
-    function saveGroupSoon() {
-      mutationSeq++;
-      setSyncStatus('編輯中...');
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => { saveTimer = null; await saveGroupNow(); }, 800);
-    }
-
-    async function saveGroupNow() {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-      const g = getActiveGroup();
-      if (!g) return;
-      try {
-        await mutate('saveGroup', { group: groupPayload(g) });
-      } catch (e) {
-        alert('儲存失敗：' + e.message);
-        refresh();
-      }
-    }
-
-    function setSyncStatus(text) {
-      document.getElementById('syncStatus').textContent = text;
-    }
-
-    setInterval(() => {
-      if (lastSyncAt && pendingSaves === 0 && !saveTimer) {
-        const sec = Math.round((Date.now() - lastSyncAt) / 1000);
-        setSyncStatus(sec < 5 ? '✓ 已同步' : `✓ ${sec} 秒前同步`);
-      }
-    }, 1000);
-
-    setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-
-    /* ---------------- LINE 登入（LIFF） ---------------- */
-
-    async function initLine() {
-      if (!LIFF_ID) return;
-      if (typeof liff === 'undefined') throw new Error('LINE 元件載入失敗，請重新整理');
-      await liff.init({ liffId: LIFF_ID });
-      if (!liff.isLoggedIn()) {
-        liff.login({ redirectUri: location.href });
-        await new Promise(() => {});
-      }
-      lineIdToken = liff.getIDToken() || '';
-      lineDecoded = liff.getDecodedIDToken();
-      lineName = (lineDecoded && lineDecoded.name) || '';
-      if (lineName) {
-        document.getElementById('lineUserName').textContent = lineName;
-        const chip = document.getElementById('lineUserChip');
-        chip.classList.remove('hidden');
-        chip.classList.add('inline-flex');
-      }
-    }
-
-    function checkLineTokenFresh() {
-      if (!LIFF_ID || !lineDecoded || !lineDecoded.exp) return;
-      if (lineDecoded.exp * 1000 < Date.now() + 60 * 1000) relogin();
-    }
-
-    let reloggingIn = false;
-    function relogin() {
-      if (!LIFF_ID || reloggingIn) return;
-      reloggingIn = true;
-      if (liff.isInClient()) location.reload();
-      else { liff.logout(); liff.login({ redirectUri: location.href }); }
-    }
-
-    /* ---------------- DOM ---------------- */
+    /* ======================== 設定區 ======================== */
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwZ6pjUcNMW_ZOYT_afizwnVnnx05lnW94g34bScACtVcXYKTGFCtuLyhuaxSnxsauB/exec';   // ← Apps Script 網頁應用程式網址（結尾 /exec）
+    const LIFF_ID = '2012308174-OAurMLpM';   // ← 新建的 LIFF ID
+    /* ======================================================== */
 
     const $ = id => document.getElementById(id);
-    const topStoreName = $('topStoreName');
-    const orderStatusBadge = $('orderStatusBadge');
-    const topDiningDateText = $('topDiningDateText');
-    const topDeliveryTimeText = $('topDeliveryTimeText');
-    const countdownText = $('countdownText');
-    const countdownBox = $('countdownBox');
+    const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+    const params = new URLSearchParams(location.search);
+    const ADMIN_ONLY = params.get('admin') === '1';
 
-    const adminAuthBtn = $('adminAuthBtn');
-    const adminLockIcon = $('adminLockIcon');
-    const adminAuthBtnText = $('adminAuthBtnText');
-    const adminPanel = $('adminPanel');
-    const adminWeekPanel = $('adminWeekPanel');
-    const addWeekGroupBtn = $('addWeekGroupBtn');
-    const adminCurrentTabLabel = $('adminCurrentTabLabel');
-    const deleteGroupBtn = $('deleteGroupBtn');
-    const shareLinkBtn = $('shareLinkBtn');
-    const groupTabsContainer = $('groupTabsContainer');
-    const dayView = $('dayView');
-    const overviewView = $('overviewView');
+    let idToken = null, lineName = '';
+    let shifts = [], units = [], settings = { title: '', signers: '', periodStartDay: 21, lockDays: 1, lockTime: '23:55' };
+    let serverNow = '', reminder = null;
+    let profile = null, myRecords = [];
+    let adminToken = null, adminRecords = [], period = null;
+    let editing = null;          // { mode: 'staff'|'admin', rec }
+    let recKind = '';            // 'patient' | 'other'
+    function setKind(k) {
+      recKind = k;
+      document.querySelectorAll('.kind').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
+      document.querySelector('.kind-row').classList.remove('need');
+      $('patientBox').classList.toggle('hidden', k !== 'patient');
+      $('rfReason').placeholder = k === 'other' ? '例：盤點衛材、整理檢查室、新人教學' : '例：協助李醫師做胃大鏡、核對檢體';
+    }
+    document.querySelector('.kind-row').addEventListener('click', e => {
+      const b = e.target.closest('.kind'); if (b) { setKind(b.dataset.kind); updateFormPreview(); }
+    });
+    const PATIENT_WORDS = /病人|病患|個案|化療|胃鏡|大腸鏡|內視鏡|ERCP|超音波|檢查|輸血|打針|點滴|醫囑|術後|治療|高壓氧|延遲|病歷|急診|送診/i;
 
-    const tabNameInput = $('tabNameInput');
-    const diningDateInput = $('diningDateInput');
-    const deliveryTimeInput = $('deliveryTimeInput');
-    const cutoffTimeInput = $('cutoffTimeInput');
+    /* ---------------- 共用工具 ---------------- */
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+    function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
 
-    /* ---------- 日期＋24 小時制時間（取代瀏覽器的上午/下午） ---------- */
-    function make24h(el) {
-      const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-      const cls = 'text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500';
-      const wrap = document.createElement('div');
-      wrap.className = 'flex gap-2 flex-1 min-w-0';
-      const d = document.createElement('input');
-      d.type = 'date'; d.className = cls + ' flex-1 min-w-0';
-      const t = document.createElement('input');
-      t.type = 'text'; t.inputMode = 'numeric'; t.maxLength = 5; t.placeholder = '例 15:00';
-      t.className = cls + ' w-24 font-mono text-center';
-      wrap.append(d, t);
-      el.parentNode.insertBefore(wrap, el);
-      el.type = 'hidden';
-      const normTime = v => {
-        const m = String(v).trim().replace(/[：.]/g, ':').match(/^(\d{1,2}):?(\d{2})$/);
-        if (!m) return null;
-        const h = +m[1], mi = +m[2];
-        return h < 24 && mi < 60 ? `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}` : null;
-      };
-      const show = v => {
-        const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-        d.value = m ? m[1] : ''; t.value = m ? m[2] : '';
-        t.classList.remove('border-rose-500');
-      };
-      Object.defineProperty(el, 'value', {
-        get() { return proto.get.call(el); },
-        set(v) { proto.set.call(el, v || ''); show(v); }
+    // LINE 登入憑證會過期（頁面開著很久沒關時）→ 自動重新登入
+    function tokenExpired() {
+      try { const d = window.liff && liff.getDecodedIDToken(); return !!(d && d.exp * 1000 < Date.now() + 60000); }
+      catch (e) { return false; }
+    }
+    function relogin() {
+      toast('LINE 登入逾時，正在重新登入…');
+      try { liff.logout(); } catch (e) {}
+      liff.login({ redirectUri: location.href.split('#')[0] });
+    }
+    function needRelogin() {
+      if (ADMIN_ONLY || !LIFF_ID || !window.liff || !idToken) return false;
+      if (tokenExpired()) { relogin(); return true; }
+      return false;
+    }
+    function showFormErr(msg) {
+      $('rfErr').textContent = msg;
+      toast(msg);
+      setTimeout(() => $('rfErr').scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+    }
+
+    async function api(action, payload = {}) {
+      if (!API_URL) throw new Error('尚未完成設定：index.html 的 API_URL 還沒填');
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action, idToken }, payload))
       });
-      const sync = () => {
-        const tm = normTime(t.value);
-        t.classList.toggle('border-rose-500', !!t.value && !tm);
-        if (!d.value || !tm) return;
-        t.value = tm;
-        const nv = `${d.value}T${tm}`;
-        if (proto.get.call(el) === nv) return;
-        proto.set.call(el, nv);
-        el.dispatchEvent(new Event('change'));
-      };
-      t.addEventListener('input', () => {
-        const digits = t.value.replace(/\D/g, '');
-        if (digits.length === 4 && !t.value.includes(':')) t.value = digits.slice(0, 2) + ':' + digits.slice(2);
+      const j = await res.json();
+      if (!j.ok && /LINE 登入已過期/.test(j.error || '') && !ADMIN_ONLY && LIFF_ID && window.liff) {
+        relogin();
+        throw new Error('LINE 登入逾時，正在重新登入，請登入後再操作一次');
+      }
+      if (!j.ok) throw new Error(j.error || '發生錯誤');
+      return j.data;
+    }
+
+    function maskName(s) {
+      const ch = Array.from(String(s || '').trim().replace(/\s+/g, ''));
+      if (ch.length === 0) return '';
+      if (ch.length === 1) return ch[0];
+      if (ch.length === 2) return ch[0] + '0';
+      return ch[0] + '0'.repeat(ch.length - 2) + ch[ch.length - 1];
+    }
+    /** 24 小時制：1730、930、17:30、17.30 → "17:30"；不合法回傳 "" */
+    function normT(v) {
+      const d = String(v || '').replace(/[^\d]/g, '');
+      if (d.length < 3 || d.length > 4) return '';
+      const h = +d.slice(0, d.length - 2), m = +d.slice(-2);
+      if (h > 23 || m > 59) return '';
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+    document.addEventListener('focusout', e => {
+      if (e.target.classList && e.target.classList.contains('t24')) {
+        const n = normT(e.target.value); if (n) e.target.value = n;
+        updateFormPreview();
+      }
+    });
+    const toMin = t => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1]); };
+    const fmtNum = n => String(Math.round(n * 100) / 100);
+    function adjustText(list) {
+      return (list || []).map(a => {
+        const h = (toMin(a.to) - toMin(a.from)) / 60;
+        return a.from.replace(':', '') + '-' + a.to.replace(':', '') + ' ' + (a.sign < 0 ? '-' : '+') + fmtNum(h);
+      }).join('\n');
+    }
+    function reasonText(r) {
+      let s = r.chartNo || '';
+      if (r.patient) s += (s ? ' ' : '') + r.patient;
+      if (r.reason) s += (s ? '/' : '') + r.reason;
+      return s;
+    }
+    function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function parseYmd(s) { const p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function slashDate(s) { return s ? s.replace(/-/g, '/') : ''; }
+    function shortDate(s) { const d = parseYmd(s); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）'; }
+
+    /** 依「每月 N 號開始」算出某一天所在的統計期間 */
+    function periodOf(dateStr, offset = 0) {
+      const sd = Number(settings.periodStartDay) || 21;
+      const d = parseYmd(dateStr);
+      let y = d.getFullYear(), m = d.getMonth();
+      if (d.getDate() < sd) m -= 1;
+      m += offset;
+      const from = new Date(y, m, sd);
+      const to = new Date(y, m + 1, sd - 1);
+      return { from: ymd(from), to: ymd(to), label: periodLabel(to) };
+    }
+    function setNow(s) { if (s) serverNow = String(s).slice(0, 16); }
+    function nowStr() { return serverNow || (ymd(new Date()) + ' ' + new Date().toTimeString().slice(0, 5)); }
+    function deadlineOf(p) {
+      const d = parseYmd(p.to); d.setDate(d.getDate() + (Number(settings.lockDays) || 0));
+      return ymd(d) + ' ' + (settings.lockTime || '23:55');
+    }
+    function isLocked(p) { return nowStr() >= deadlineOf(p); }
+    function closingPeriod() {
+      const cur = periodOf(nowStr().slice(0, 10)), prev = periodOf(cur.from, -1);
+      return isLocked(prev) ? cur : prev;
+    }
+    function fmtDl(dl) { const d = parseYmd(dl.slice(0, 10)); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）' + dl.slice(11); }
+    function periodLabel(toDate) {
+      return (toDate.getFullYear() - 1911) + '年' + (toDate.getMonth() + 1) + '月';
+    }
+
+    function unitIndex(u) { const i = units.indexOf(u); return i < 0 ? 999 : i; }
+    function sortRecs(list, mode) {
+      if (mode === 'date') return list.slice().sort((a, b) =>
+        a.date.localeCompare(b.date) ||
+        unitIndex(a.unit) - unitIndex(b.unit) ||
+        (Number(a.empId) || 0) - (Number(b.empId) || 0) ||
+        a.start.localeCompare(b.start));
+      return list.slice().sort((a, b) =>
+        unitIndex(a.unit) - unitIndex(b.unit) ||
+        String(a.unit).localeCompare(String(b.unit)) ||
+        (Number(a.empId) || 0) - (Number(b.empId) || 0) ||
+        String(a.empId).localeCompare(String(b.empId)) ||
+        a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+    }
+    function summarize(list) {
+      const map = new Map();
+      sortRecs(list).forEach(r => {
+        const k = r.unit + '|' + r.empId + '|' + r.name + '|' + (r.empType || '');
+        if (!map.has(k)) map.set(k, { unit: r.unit, empId: r.empId, name: r.name, empType: r.empType || '', days: new Set(), count: 0, minutes: 0, adj: 0 });
+        const s = map.get(k);
+        s.days.add(r.date); s.count++; s.minutes += Number(r.minutes) || 0;
+        (r.adjust || []).forEach(a => s.adj += a.sign * (toMin(a.to) - toMin(a.from)) / 60);
       });
-      d.addEventListener('change', sync);
-      t.addEventListener('change', sync);
-      t.addEventListener('keydown', e => { if (e.key === 'Enter') { sync(); t.blur(); } });
-      el._focusTargets = [d, t];
-      show(proto.get.call(el));
+      return Array.from(map.values()).map(s => Object.assign(s, { days: s.days.size }));
     }
-    make24h(deliveryTimeInput);
-    make24h(cutoffTimeInput);
-    const applyCutoffBtn = $('applyCutoffBtn');
-    const forceCloseBtn = $('forceCloseBtn');
-    const reopenBtn = $('reopenBtn');
-    const storeNameInput = $('storeNameInput');
-    const menuUrlInput = $('menuUrlInput');
-    const applyMenuUrlBtn = $('applyMenuUrlBtn');
-    const menuFileInput = $('menuFileInput');
-    const menuImage = $('menuImage');
+    const fmtAdj = n => n === 0 ? '' : (n > 0 ? '+' : '') + fmtNum(n);
 
-    const newPresetName = $('newPresetName');
-    const newPresetPrice = $('newPresetPrice');
-    const addPresetBtn = $('addPresetBtn');
-    const presetChipsContainer = $('presetChipsContainer');
-    const quickSelectChips = $('quickSelectChips');
-
-    const formLockedOverlay = $('formLockedOverlay');
-    const orderForm = $('orderForm');
-    const deptInput = $('deptInput');
-    const userNameInput = $('userNameInput');
-    const phoneInput = $('phoneInput');
-    const itemRowsContainer = $('itemRowsContainer');
-    const addItemRowBtn = $('addItemRowBtn');
-    const formSubtotal = $('formSubtotal');
-    const formTotalCount = $('formTotalCount');
-    const submitOrderBtn = $('submitOrderBtn');
-
-    const statPeopleCount = $('statPeopleCount');
-    const statTotalQty = $('statTotalQty');
-    const statTotalAmount = $('statTotalAmount');
-    const summaryBadge = $('summaryBadge');
-    const summaryContainer = $('summaryContainer');
-    const viewModeDeptBtn = $('viewModeDeptBtn');
-    const viewModeItemBtn = $('viewModeItemBtn');
-    const toggleContactBtn = $('toggleContactBtn');
-
-    const orderListBadge = $('orderListBadge');
-    const ordersTableBody = $('ordersTableBody');
-    const footTotalQty = $('footTotalQty');
-    const footTotalAmount = $('footTotalAmount');
-    const copyLineBtn = $('copyLineBtn');
-    const exportCsvBtn = $('exportCsvBtn');
-    const clearAllBtn = $('clearAllBtn');
-
-    const imageModal = $('imageModal');
-    const modalImg = $('modalImg');
-    const closeModalBtn = $('closeModalBtn');
-    const passwordModal = $('passwordModal');
-    const passwordForm = $('passwordForm');
-    const adminPasswordInput = $('adminPasswordInput');
-    const passwordErrorMsg = $('passwordErrorMsg');
-    const cancelPasswordBtn = $('cancelPasswordBtn');
-    const payModal = $('payModal');
-
-    /* ---------------- 畫面渲染：共用 ---------------- */
-
-    function renderAll(fillInputs) {
-      renderWeekNav();
-      renderGroupTabs();
-      const showAdminDay = isAdminAuthenticated && adminPanelOpen && !isOverview();
-      const showAdminWeek = isAdminAuthenticated && adminPanelOpen && isOverview();
-      adminPanel.classList.toggle('hidden', !showAdminDay);
-      adminWeekPanel.classList.toggle('hidden', !showAdminWeek);
-      dayView.classList.toggle('hidden', isOverview());
-      overviewView.classList.toggle('hidden', !isOverview());
-      countdownBox.classList.toggle('hidden', isOverview());
-
-      if (isOverview()) {
-        renderOverview(fillInputs);
-      } else {
-        renderDay(fillInputs);
-      }
-      updateCountdown();
+    function fillSelect(sel, items, placeholder) {
+      sel.innerHTML = (placeholder ? `<option value="">${esc(placeholder)}</option>` : '') +
+        items.map(i => `<option value="${esc(i.value)}">${esc(i.text)}</option>`).join('');
     }
-
-    function renderWeekNav() {
-      const sun = addDays(viewWeek, 6);
-      const thisWeek = mondayOf(formatDate(new Date()));
-      const tag = viewWeek === thisWeek ? '本週' : (viewWeek === addDays(thisWeek, 7) ? '下週' : (viewWeek === addDays(thisWeek, -7) ? '上週' : ''));
-      $('weekLabel').innerHTML = `<i class="fa-solid fa-calendar-week text-amber-500"></i> ${tag ? tag + ' ' : ''}${md(viewWeek)}–${md(sun)}`;
+    function fillShiftSelect() {
+      fillSelect($('rfShift'), shifts.map(s => ({ value: s.code, text: s.name ? `${s.code}（${s.name}）` : (s.hours ? `${s.code}（${s.hours} 小時）` : s.code) })), '請選擇班別');
     }
-
-    function renderGroupTabs() {
-      groupTabsContainer.innerHTML = '';
-      // 總覽頁籤
-      const ov = document.createElement('button');
-      ov.type = 'button';
-      ov.className = 'px-3 py-1.5 text-xs font-bold whitespace-nowrap rounded-lg border shadow-xs transition ' +
-        (isOverview() ? 'bg-slate-800 border-slate-800 text-white' : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700');
-      ov.innerHTML = '<i class="fa-solid fa-table-cells-large"></i> 總覽';
-      ov.addEventListener('click', () => goGroup(OVERVIEW));
-      groupTabsContainer.appendChild(ov);
-
-      const list = groupsInWeek(viewWeek);
-      if (list.length === 0) {
-        const span = document.createElement('span');
-        span.className = 'text-xs text-slate-400 px-2 py-1.5';
-        span.textContent = '這週還沒有開團';
-        groupTabsContainer.appendChild(span);
-        return;
-      }
-      // 餐點／飲料／團購分排（只有一種時就不顯示分類標籤）
-      const byCat = name => list.filter(g => categoryOf(g) === name);
-      const multi = Object.keys(CATS).filter(c => byCat(c).length).length > 1;
-      const rows = document.createElement('div');
-      rows.className = 'flex flex-col gap-1.5';
-      const addRow = (label, items, color) => {
-        if (!items.length) return;
-        const row = document.createElement('div');
-        row.className = 'flex items-center gap-1.5';
-        if (multi) {
-          const tag = document.createElement('span');
-          tag.className = `text-[11px] font-black px-1.5 py-1 rounded-md whitespace-nowrap ${color}`;
-          tag.textContent = label;
-          row.appendChild(tag);
-        }
-        items.forEach(g => row.appendChild(makeTab(g)));
-        rows.appendChild(row);
-      };
-      Object.entries(CATS).forEach(([name, c]) => addRow(`${c.icon} ${name}`, byCat(name), c.tag));
-      groupTabsContainer.appendChild(rows);
+    function fillUnitSelect(sel, placeholder) {
+      fillSelect(sel, units.map(u => ({ value: u, text: u })), placeholder);
     }
-
-    function makeTab(g) {
-        const isActive = g.id === activeGroupId;
-        const tabWrapper = document.createElement('div');
-        tabWrapper.className = 'inline-flex items-center rounded-lg transition overflow-hidden shadow-xs border ' + (
-          isActive ? catInfo(g).active
-                   : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-        );
-        const tabBtn = document.createElement('button');
-        tabBtn.type = 'button';
-        tabBtn.className = 'px-3 py-1.5 text-xs font-bold whitespace-nowrap focus:outline-none';
-        tabBtn.textContent = (g.tabLabel || g.storeName) + (isGroupClosed(g) ? ' 🔒' : '');
-        tabBtn.addEventListener('click', () => goGroup(g.id));
-        tabWrapper.appendChild(tabBtn);
-
-        if (isAdminAuthenticated) {
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = `px-2 py-1.5 text-xs transition border-l ${
-            isActive ? 'border-amber-400 text-amber-100 hover:text-white hover:bg-amber-600' : 'border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-          }`;
-          delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
-          delBtn.title = `刪除【${g.tabLabel || g.storeName}】`;
-          delBtn.addEventListener('click', e => { e.stopPropagation(); deleteGroupById(g.id); });
-          tabWrapper.appendChild(delBtn);
-        }
-        return tabWrapper;
-    }
-
-    async function goGroup(id) {
-      if (saveTimer) await saveGroupNow();
-      activeGroupId = id;
-      if (id !== OVERVIEW) {
-        const g = getActiveGroup();
-        if (g) viewWeek = mondayOf(g.diningDate);
-      }
-      renderAll(true);
-      updateUrl();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function updateUrl() {
-      const url = new URL(location.href);
-      if (isOverview()) { url.searchParams.delete('g'); url.searchParams.set('w', viewWeek); }
-      else { url.searchParams.delete('w'); url.searchParams.set('g', activeGroupId); }
-      history.replaceState(null, '', url);
-    }
-
-    function updateCountdown() {
-      if (isOverview()) {
-        document.querySelectorAll('[data-countdown-gid]').forEach(el => {
-          const g = weeklyGroups.find(x => x.id === el.dataset.countdownGid);
-          if (g) el.textContent = remainText(g);
-        });
-        return;
-      }
-      const g = getActiveGroup();
-      if (!g) return;
-      const closedStyle = () => {
-        countdownBox.className = 'bg-rose-50 border border-rose-200 text-rose-900 px-3 py-1.5 rounded-lg flex items-center gap-2 text-sm';
-        orderStatusBadge.textContent = '已截止';
-        orderStatusBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-700';
-        formLockedOverlay.classList.remove('hidden');
-      };
-      if (g.isForceClosed) { countdownText.textContent = '已手動截止'; closedStyle(); return; }
-      const diff = new Date(g.cutoffTime).getTime() - Date.now();
-      if (isNaN(diff) || diff <= 0) {
-        countdownText.textContent = '00:00:00 (時間到)';
-        closedStyle();
-      } else {
-        const hours = Math.floor(diff / 3600000);
-        const minutes = Math.floor((diff % 3600000) / 60000);
-        const seconds = Math.floor((diff % 60000) / 1000);
-        countdownText.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        countdownBox.className = 'bg-amber-50 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-lg flex items-center gap-2 text-sm';
-        orderStatusBadge.textContent = '收單中';
-        orderStatusBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700';
-        formLockedOverlay.classList.add('hidden');
-      }
-    }
-    setInterval(updateCountdown, 1000);
-
-    /* ---------------- 畫面渲染：本週總覽 ---------------- */
-
-    function renderOverview(fillInputs) {
-      const list = groupsInWeek(viewWeek);
-      const openCount = list.filter(g => !isGroupClosed(g)).length;
-      topStoreName.textContent = '本週總覽';
-      orderStatusBadge.textContent = `${list.length} 團・${openCount} 團收單中`;
-      orderStatusBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full ' + (openCount ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600');
-      $('lblTopDining').textContent = '本週日期';
-      $('lblTopDelivery').textContent = '提示';
-      topDiningDateText.textContent = `${mdw(viewWeek)} ～ ${mdw(addDays(viewWeek, 6))}`;
-      topDeliveryTimeText.textContent = '點卡片進入當天點餐';
-
-      renderWeekCards(list);
-      renderMyOrders(list);
-      renderPayInfo();
-      if (isAdminAuthenticated) {
-        $('adminWeekLabel').textContent = `${md(viewWeek)}–${md(addDays(viewWeek, 6))}`;
-        fillSettingsInputs(fillInputs);
-        renderRecon(list);
-      }
-    }
-
-    function renderWeekCards(list) {
-      const box = $('weekCards');
-      $('weekCardsBadge').textContent = `共 ${list.length} 團`;
-      if (list.length === 0) {
-        box.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">
-          這週還沒有開團${isAdminAuthenticated ? '。可以按上方「新增開團梯次」，或回到上一週按「複製本週菜單到下週」。' : '，請等團主開團 🙏'}</div>`;
-        return;
-      }
-      box.innerHTML = '';
-      const byCat = name => list.filter(g => categoryOf(g) === name);
-      const multi = Object.keys(CATS).filter(c => byCat(c).length).length > 1;
-      const section = (title, items, color) => {
-        if (!items.length) return;
-        if (multi) {
-          const h = document.createElement('div');
-          h.className = `col-span-full text-sm font-black ${color} flex items-center gap-2 pt-1`;
-          h.innerHTML = `${title} <span class="text-xs font-medium text-slate-400">${items.length} 團</span>`;
-          box.appendChild(h);
-        }
-        items.forEach(g => box.appendChild(makeCard(g)));
-      };
-      Object.entries(CATS).forEach(([name, c]) => section(`${c.icon} 本週${name}`, byCat(name), c.head));
-    }
-
-    function makeCard(g) {
-        const closed = isGroupClosed(g);
-        const mine = (g.orders || []).filter(o => o.mine);
-        const people = new Set((g.orders || []).map(o => `${o.department}_${o.name}`)).size;
-        const presets = (g.presets || []);
-        const card = document.createElement('div');
-        card.className = 'group border rounded-xl overflow-hidden bg-white hover:shadow-md hover:border-amber-300 transition cursor-pointer flex flex-col ' + (closed ? 'border-slate-200 opacity-75' : 'border-slate-200');
-        card.innerHTML = `
-          <div class="relative h-28 bg-slate-100">
-            <img src="${escapeHtml(g.menuImgSrc || FALLBACK_IMG)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'">
-            <span class="absolute top-2 left-2 bg-white/95 text-slate-800 text-xs font-black px-2 py-0.5 rounded-md shadow-sm">${categoryOf(g) === '團購' ? '取貨 ' : ''}${mdw(g.diningDate)}</span>
-            ${isTreat(g) ? `<span class="absolute top-2 right-2 bg-pink-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md shadow-sm">🎁 ${escapeHtml(g.treatBy)} 請客</span>` : ''}
-          </div>
-          <div class="p-3 space-y-2 flex-1 flex flex-col">
-            <div>
-              <div class="font-bold text-slate-900 text-sm leading-tight">${escapeHtml(g.tabLabel || g.storeName)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(g.storeName)}</div>
-            </div>
-            <div class="flex flex-wrap gap-1">
-              ${presets.slice(0, 4).map(p => `<span class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 px-1.5 py-0.5 rounded">${escapeHtml(p.name)} <b>$${escapeHtml(p.price)}</b></span>`).join('')}
-              ${presets.length > 4 ? `<span class="text-[11px] text-slate-400 px-1">+${presets.length - 4} 項</span>` : ''}
-            </div>
-            <div class="text-xs font-bold ${closed ? 'text-rose-600' : 'text-amber-700'}" data-countdown-gid="${escapeHtml(g.id)}">${remainText(g)}</div>
-            <div class="text-[11px] text-slate-400">已有 ${people} 人點餐</div>
-            <div class="mt-auto pt-1">
-              ${mine.length
-                ? `<div class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-1.5">✅ 我已點：${mine.map(o => `${escapeHtml(o.item)}×${o.qty}`).join('、')}</div>`
-                : (closed ? '<div class="text-xs text-slate-400 text-center py-1.5">未點餐</div>'
-                          : `<div class="text-xs ${catInfo(g).active} font-bold text-center rounded-lg py-1.5 group-hover:opacity-90"><i class="fa-solid fa-plus"></i> ${catInfo(g).verb}</div>`)}
-            </div>
-          </div>`;
-        card.addEventListener('click', () => goGroup(g.id));
-        return card;
-    }
-
-    function renderMyOrders(list) {
-      const box = $('myOrdersContainer');
-      const summary = $('mySummary');
-      const other = $('myOtherWeeks');
-      const canPay = !!lineIdToken;
-
-      if (!canPay) {
-        box.innerHTML = '<div class="text-sm text-slate-500 bg-slate-50 rounded-xl p-4 text-center">請從 LINE 開啟訂餐連結，才能查看自己的訂單與回報付款。</div>';
-        summary.innerHTML = '';
-        other.classList.add('hidden');
-        return;
-      }
-
-      let total = 0, paid = 0, reported = 0, unpaid = 0, treatSum = 0;
-      const sections = [];
-      const validIds = new Set();
-      list.forEach(g => {
-        const mine = (g.orders || []).filter(o => o.mine);
-        if (!mine.length) return;
-        const closed = isGroupClosed(g);
-        const treat = isTreat(g);
-        let rows = '';
-        mine.forEach(o => {
-          const sub = o.price * o.qty;
-          if (treat) treatSum += sub;
-          else {
-            total += sub;
-            if (o.payStatus === PAY_PAID) paid += sub;
-            else if (o.payStatus === PAY_REPORTED) reported += sub;
-            else { unpaid += sub; validIds.add(o.id); }
-          }
-          const checkable = !treat && o.payStatus === PAY_UNPAID;
-          rows += `
-            <div class="flex items-center gap-2.5 py-2 px-3 ${checkable ? '' : 'opacity-90'}">
-              <input type="checkbox" class="my-pay-check w-4 h-4 accent-amber-500 ${checkable ? '' : 'invisible'}" data-id="${escapeHtml(o.id)}" ${myChecked.has(o.id) ? 'checked' : ''}>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-slate-800">${escapeHtml(o.item)} <span class="text-slate-400 font-normal">×${o.qty}</span></div>
-                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(o.department)}・${escapeHtml(o.name)}${o.note ? '・' + escapeHtml(o.note) : ''}</div>
-              </div>
-              <div class="text-sm font-bold font-mono ${treat ? 'text-pink-400 line-through' : 'text-amber-600'}">${money(sub)}</div>
-              <div class="text-center w-24">${payBadge(o, false, treat)}</div>
-              ${(!closed && (checkable || (treat && o.payStatus === PAY_UNPAID))) ? `<button type="button" class="my-del-btn text-slate-300 hover:text-rose-600 text-xs p-1" data-id="${escapeHtml(o.id)}" title="刪除"><i class="fa-regular fa-trash-can pointer-events-none"></i></button>` : '<span class="w-5"></span>'}
-            </div>`;
-        });
-        sections.push(`
-          <div class="border border-slate-200 rounded-xl overflow-hidden">
-            <button type="button" class="w-full flex items-center justify-between bg-slate-50 px-3 py-2 text-left hover:bg-amber-50 my-go-btn" data-gid="${escapeHtml(g.id)}">
-              <span class="text-xs font-bold text-slate-700">${mdw(g.diningDate)}　${escapeHtml(g.tabLabel || g.storeName)}${treat ? `　<span class="text-pink-600">🎁 ${escapeHtml(g.treatBy)} 請客</span>` : ''}</span>
-              <span class="text-[11px] ${closed ? 'text-slate-400' : 'text-amber-600'}">${closed ? '已截止' : '收單中・可修改'} <i class="fa-solid fa-chevron-right"></i></span>
-            </button>
-            <div class="divide-y divide-slate-100">${rows}</div>
-          </div>`);
-      });
-
-      // 移除已經不能勾的
-      [...myChecked].forEach(id => { if (!validIds.has(id)) myChecked.delete(id); });
-
-      box.innerHTML = sections.length ? sections.join('')
-        : '<div class="text-sm text-slate-400 text-center py-6">這週還沒有點餐，點上面的卡片開始點吧！</div>';
-      summary.innerHTML = sections.length ? `
-        <div class="bg-slate-50 rounded-xl py-2"><div class="text-[11px] text-slate-500">本週合計</div><div class="font-black text-slate-800">${money(total)}</div></div>
-        <div class="bg-emerald-50 rounded-xl py-2"><div class="text-[11px] text-emerald-700">已付／待確認</div><div class="font-black text-emerald-700">${money(paid)}<span class="text-amber-600 text-sm"> / ${money(reported)}</span></div></div>
-        <div class="bg-rose-50 rounded-xl py-2"><div class="text-[11px] text-rose-700">還沒付</div><div class="font-black text-rose-600">${money(unpaid)}</div></div>
-        ${treatSum ? `<div class="col-span-3 text-xs text-pink-700 bg-pink-50 rounded-lg py-1.5">🎁 另有 ${money(treatSum)} 是別人請客，不用付</div>` : ''}` : '';
-
-      box.querySelectorAll('.my-pay-check').forEach(cb => cb.addEventListener('change', () => {
-        cb.checked ? myChecked.add(cb.dataset.id) : myChecked.delete(cb.dataset.id);
-      }));
-      box.querySelectorAll('.my-go-btn').forEach(b => b.addEventListener('click', () => goGroup(b.dataset.gid)));
-      box.querySelectorAll('.my-del-btn').forEach(b => b.addEventListener('click', () => deleteOrder(b.dataset.id)));
-
-      // 其他週的未付款
-      const otherUnpaid = {};
-      weeklyGroups.forEach(g => {
-        const w = mondayOf(g.diningDate);
-        if (w === viewWeek) return;
-        if (isTreat(g)) return;
-        (g.orders || []).forEach(o => {
-          if (o.mine && o.payStatus === PAY_UNPAID) otherUnpaid[w] = (otherUnpaid[w] || 0) + o.price * o.qty;
-        });
-      });
-      const weeks = Object.keys(otherUnpaid).sort();
-      if (weeks.length) {
-        other.innerHTML = '⚠️ 其他週還有未付款：' + weeks.map(w =>
-          `<button type="button" class="underline font-bold mx-1 other-week-btn" data-w="${w}">${md(w)} 那週 ${money(otherUnpaid[w])}</button>`).join('、');
-        other.classList.remove('hidden');
-        other.querySelectorAll('.other-week-btn').forEach(b => b.addEventListener('click', () => {
-          viewWeek = b.dataset.w; activeGroupId = OVERVIEW; renderAll(true); updateUrl();
-        }));
-      } else {
-        other.classList.add('hidden');
-      }
-    }
-
-    function bankText() {
-      const s = settings || {};
-      if (!s.bankAccount) return '';
-      return `${s.bankCode ? `(${s.bankCode}) ` : ''}${s.bankName || ''} ${s.bankAccount}${s.accountName ? `　戶名：${s.accountName}` : ''}`.trim();
-    }
-
-    function renderPayInfo() {
-      $('payInfoBox').innerHTML = `
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-          <div class="text-sm font-bold text-emerald-800"><i class="fa-solid fa-money-bill-wave"></i> 現金付款</div>
-          <div class="text-xs text-slate-600 mt-1">請把現金交給團主或部門代表。</div>
-        </div>
-        <div class="text-[11px] text-slate-400">付完現金後，在左邊勾選訂單 → 按「我已付款」回報，可以寫交給誰。</div>`;
-    }
-
-    /* ---------- 付款回報 ---------- */
-
-    $('selectAllUnpaidBtn').addEventListener('click', () => {
-      const boxes = [...document.querySelectorAll('.my-pay-check:not(.invisible)')];
-      const allOn = boxes.length && boxes.every(b => b.checked);
-      boxes.forEach(b => { b.checked = !allOn; b.checked ? myChecked.add(b.dataset.id) : myChecked.delete(b.dataset.id); });
-    });
-
-    function myOrderById(id) {
-      for (const g of weeklyGroups) for (const o of (g.orders || [])) if (o.id === id) return { g, o };
-      return null;
-    }
-
-    function setPayMethod(m) {
-      document.querySelectorAll('.pay-method-opt').forEach(el => {
-        const on = el.dataset.method === m;
-        el.querySelector('input').checked = on;
-        el.className = 'pay-method-opt cursor-pointer border-2 rounded-xl p-3 text-center text-sm font-bold transition ' +
-          (on ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-500 hover:border-slate-300');
-      });
-      $('payTransferFields').classList.toggle('hidden', m !== '轉帳');
-      $('payCashFields').classList.toggle('hidden', m !== '現金');
-    }
-    document.querySelectorAll('.pay-method-opt').forEach(el => el.addEventListener('click', () => setPayMethod(el.dataset.method)));
-
-    $('openPayModalBtn').addEventListener('click', () => {
-      const ids = [...myChecked];
-      if (!ids.length) { alert('請先勾選要付款的訂單（可按「全選未付」）'); return; }
-      let total = 0, html = '';
-      ids.forEach(id => {
-        const r = myOrderById(id);
-        if (!r) return;
-        const sub = r.o.price * r.o.qty;
-        total += sub;
-        html += `<div class="flex justify-between"><span>${md(r.g.diningDate)} ${escapeHtml(r.o.item)}×${r.o.qty}</span><span class="font-mono">${money(sub)}</span></div>`;
-      });
-      html += `<div class="flex justify-between border-t border-slate-200 pt-1 mt-1 font-black"><span>合計</span><span class="text-amber-600 font-mono">${money(total)}</span></div>`;
-      $('payModalItems').innerHTML = html;
-      $('payModalBank').textContent = '';
-      $('payLast5').value = safeStorage('get', 'lunch_last5') || '';
-      $('payCashNote').value = '';
-      $('payModalError').classList.add('hidden');
-      setPayMethod('現金');
-      payModal.classList.remove('hidden');
-    });
-
-    $('payCancelBtn').addEventListener('click', () => payModal.classList.add('hidden'));
-
-    $('paySubmitBtn').addEventListener('click', async () => {
-      const method = document.querySelector('input[name="payMethod"]:checked').value;
-      const note = method === '轉帳' ? $('payLast5').value.trim() : $('payCashNote').value.trim();
-      const err = $('payModalError');
-      if (method === '轉帳' && !/^\d{5}$/.test(note)) {
-        err.textContent = '請輸入轉出帳號的後五碼（5 位數字）';
-        err.classList.remove('hidden');
-        return;
-      }
-      try {
-        await mutate('reportPayment', { orderIds: [...myChecked], method, note }, { button: $('paySubmitBtn') });
-        if (method === '轉帳') safeStorage('set', 'lunch_last5', note);
-        myChecked.clear();
-        payModal.classList.add('hidden');
-        renderAll(false);
-        toast('✅ 已回報付款，等團主確認');
-      } catch (e) {
-        err.textContent = e.message;
-        err.classList.remove('hidden');
-      }
-    });
-
-    /* ---------- 團主：對帳 ---------- */
-
-    function personKey(o) { return `${o.department}｜${o.name}`; }
-
-    function renderRecon(list) {
-      const people = {};
-      let tPaid = 0, tRep = 0, tUnpaid = 0;
-      list.filter(g => !isTreat(g)).forEach(g => (g.orders || []).forEach(o => {
-        const k = personKey(o);
-        const p = people[k] || (people[k] = { dept: o.department, name: o.name, total: 0, paid: 0, rep: 0, unpaid: 0, repIds: [], unpaidIds: [], repNotes: [] });
-        const sub = o.price * o.qty;
-        p.total += sub;
-        if (o.payStatus === PAY_PAID) { p.paid += sub; tPaid += sub; }
-        else if (o.payStatus === PAY_REPORTED) {
-          p.rep += sub; tRep += sub; p.repIds.push(o.id);
-          const n = o.payMethod === '轉帳' ? `轉帳 ${o.payNote}` : `現金${o.payNote ? ' ' + o.payNote : ''}`;
-          if (!p.repNotes.includes(n)) p.repNotes.push(n);
-        } else { p.unpaid += sub; tUnpaid += sub; p.unpaidIds.push(o.id); }
-      }));
-
-      $('reconSummary').innerHTML = `
-        <div class="bg-emerald-50 rounded-xl py-2"><div class="text-[11px] text-emerald-700">已收</div><div class="font-black text-emerald-700">${money(tPaid)}</div></div>
-        <div class="bg-amber-50 rounded-xl py-2"><div class="text-[11px] text-amber-700">待確認</div><div class="font-black text-amber-600">${money(tRep)}</div></div>
-        <div class="bg-rose-50 rounded-xl py-2"><div class="text-[11px] text-rose-700">未付</div><div class="font-black text-rose-600">${money(tUnpaid)}</div></div>`;
-
-      reconAll = Object.values(people);
-      const allRep = reconAll.filter(p => p.rep), allUnpaid = reconAll.filter(p => p.unpaid);
-      $('reconConfirmAllBtn').classList.toggle('hidden', !allRep.length);
-      $('reconSettleAllBtn').classList.toggle('hidden', !(allRep.length + allUnpaid.length));
-      $('reconConfirmAllBtn').innerHTML = `<i class="fa-solid fa-check-double"></i> 全部確認收款（${allRep.length} 人 ${money(tRep)}）`;
-
-      const onlyOpen = $('reconOnlyOpen').checked;
-      const rows = Object.values(people)
-        .filter(p => !onlyOpen || p.rep + p.unpaid > 0)
-        .sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name));
-      const body = $('reconTableBody');
-      if (!rows.length) {
-        body.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400 text-xs">${Object.keys(people).length ? '🎉 這週全部結清了' : '這週還沒有訂單'}</td></tr>`;
-        return;
-      }
-      body.innerHTML = rows.map((p, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3"><span class="text-[11px] bg-amber-50 border border-amber-200 text-amber-800 px-1.5 py-0.5 rounded">${escapeHtml(p.dept)}</span> <b class="text-slate-900">${escapeHtml(p.name)}</b>
-            ${p.repNotes.length ? `<div class="text-[10px] text-amber-700 mt-0.5">🔔 ${escapeHtml(p.repNotes.join('、'))}</div>` : ''}</td>
-          <td class="py-2 px-3 text-right font-mono">${money(p.total)}</td>
-          <td class="py-2 px-3 text-right font-mono text-emerald-700">${p.paid ? money(p.paid) : '-'}</td>
-          <td class="py-2 px-3 text-right font-mono text-amber-600">${p.rep ? money(p.rep) : '-'}</td>
-          <td class="py-2 px-3 text-right font-mono text-rose-600 font-bold">${p.unpaid ? money(p.unpaid) : '-'}</td>
-          <td class="py-2 px-3 text-center whitespace-nowrap">
-            ${p.rep ? `<button type="button" class="recon-confirm text-[11px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-2 py-1 rounded-md" data-i="${i}">確認收款</button>` : ''}
-            ${p.unpaid ? `<button type="button" class="recon-cash text-[11px] bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold px-2 py-1 rounded-md" data-i="${i}">收到現金</button>` : ''}
-            ${!p.rep && !p.unpaid ? '<span class="text-emerald-600 text-xs font-bold">✅ 結清</span>' : ''}
-          </td>
-        </tr>`).join('');
-
-      body.querySelectorAll('.recon-confirm').forEach(b => b.addEventListener('click', async () => {
-        const p = rows[+b.dataset.i];
-        if (!confirm(`確認已收到【${p.dept} ${p.name}】${money(p.rep)}？\n回報：${p.repNotes.join('、')}`)) return;
-        try { await mutate('setPayment', { orderIds: p.repIds, status: PAY_PAID }, { button: b }); toast('已確認收款'); }
-        catch (e) { alert(e.message); }
-      }));
-      body.querySelectorAll('.recon-cash').forEach(b => b.addEventListener('click', async () => {
-        const p = rows[+b.dataset.i];
-        if (!confirm(`確認收到【${p.dept} ${p.name}】現金 ${money(p.unpaid)}？`)) return;
-        try { await mutate('setPayment', { orderIds: p.unpaidIds, status: PAY_PAID, method: '現金' }, { button: b }); toast('已記錄現金收款'); }
-        catch (e) { alert(e.message); }
-      }));
-    }
-    $('reconOnlyOpen').addEventListener('change', () => renderRecon(groupsInWeek(viewWeek)));
-
-    let reconAll = [];
-    $('reconConfirmAllBtn').addEventListener('click', async () => {
-      const ps = reconAll.filter(p => p.rep);
-      if (!ps.length) return;
-      const ids = ps.flatMap(p => p.repIds), sum = ps.reduce((a, p) => a + p.rep, 0);
-      if (!confirm(`確認已收到以下 ${ps.length} 人回報的款項，共 ${money(sum)}？\n\n` + ps.map(p => `・${p.dept} ${p.name} ${money(p.rep)}（${p.repNotes.join('、')}）`).join('\n'))) return;
-      try { await mutate('setPayment', { orderIds: ids, status: PAY_PAID }, { button: $('reconConfirmAllBtn') }); toast(`✅ 已確認 ${ps.length} 人收款`); }
-      catch (e) { alert(e.message); }
-    });
-    $('reconSettleAllBtn').addEventListener('click', async () => {
-      const rp = reconAll.filter(p => p.rep), up = reconAll.filter(p => p.unpaid);
-      if (!rp.length && !up.length) return;
-      const lines = [];
-      if (rp.length) lines.push('【待確認 → 確認收款】', ...rp.map(p => `・${p.dept} ${p.name} ${money(p.rep)}`));
-      if (up.length) lines.push('【未付 → 記為收到現金】', ...up.map(p => `・${p.dept} ${p.name} ${money(p.unpaid)}`));
-      if (!confirm(`確定要把本週全部結清嗎？\n\n${lines.join('\n')}\n\n⚠️ 未付的人會直接記為「已收現金」，請確認真的都收到了。`)) return;
-      const btn = $('reconSettleAllBtn');
-      try {
-        if (rp.length) await mutate('setPayment', { orderIds: rp.flatMap(p => p.repIds), status: PAY_PAID }, { button: btn });
-        if (up.length) await mutate('setPayment', { orderIds: up.flatMap(p => p.unpaidIds), status: PAY_PAID, method: '現金' }, { button: btn });
-        toast('🎉 本週已全部結清');
-      } catch (e) { alert(e.message); }
-    });
-
-    // 催款名單：到這週為止所有未付款（不含已回報待確認）
-    $('copyUnpaidBtn').addEventListener('click', () => {
-      const end = addDays(viewWeek, 7);
-      const byDept = {};
-      let grand = 0;
-      weeklyGroups.forEach(g => {
-        if (!g.diningDate || g.diningDate >= end || isTreat(g)) return;
-        (g.orders || []).forEach(o => {
-          if (o.payStatus !== PAY_UNPAID) return;
-          const d = byDept[o.department] || (byDept[o.department] = {});
-          const p = d[o.name] || (d[o.name] = { amount: 0, days: new Set() });
-          p.amount += o.price * o.qty;
-          p.days.add(`${md(g.diningDate)}（${WEEKDAY[parseDay(g.diningDate).getDay()]}）`);
-          grand += o.price * o.qty;
-        });
-      });
-      if (!grand) { alert('🎉 目前沒有未付款的訂單！'); return; }
-      let text = `💰【訂餐未付款名單】截至 ${md(addDays(viewWeek, 6))}\n`;
-      Object.keys(byDept).sort().forEach(dept => {
-        text += `\n🔹 ${dept}\n`;
-        Object.entries(byDept[dept]).forEach(([name, p]) => {
-          text += `   • ${name}：${money(p.amount)}（${[...p.days].join('、')}）\n`;
-        });
-      });
-      text += `\n合計未收：${money(grand)}\n`;
-      text += `\n💵 請付現金給團主或部門代表\n`;
-      text += `💡 付款後請到訂餐系統「總覽 → 我已付款」回報，謝謝！\n👉 ${orderLink({ w: viewWeek })}`;
-      copyText(text, '✅ 已複製未付款名單，可以直接貼到 LINE 群組！');
-    });
-
-    /* ---------- 團主：收款設定 ---------- */
-
-    function setPayVis(v) {
-      document.querySelectorAll('.pay-vis-opt').forEach(el => {
-        const on = el.dataset.v === v;
-        el.querySelector('input').checked = on;
-        el.className = 'pay-vis-opt cursor-pointer border-2 rounded-lg px-2 py-1.5 text-center text-xs font-bold transition ' +
-          (on ? (v ? 'border-slate-700 bg-slate-700 text-white' : 'border-emerald-500 bg-emerald-50 text-emerald-800') : 'border-slate-200 bg-white text-slate-500');
-      });
-      $('payVisHint').textContent = v
-        ? '隱藏中：網頁上不會出現帳號，大家會看到「請私訊團主索取」。'
-        : '公開中：只有「點過餐」的人看得到帳號，沒點餐的人看不到。';
-    }
-    document.querySelectorAll('.pay-vis-opt').forEach(el => el.addEventListener('click', e => { e.preventDefault(); setPayVis(el.dataset.v); $('setBankAccount').dataset.dirty = '1'; }));
-
-    function fillSettingsInputs(force) {
-      if (force || $('setBankAccount').dataset.dirty !== '1') setPayVis(settings.payInfoHidden ? '隱藏' : '');
-      const map = { setBankCode: 'bankCode', setBankName: 'bankName', setBankAccount: 'bankAccount', setAccountName: 'accountName', setPayNote: 'payNote' };
-      Object.entries(map).forEach(([id, key]) => {
-        const el = $(id);
-        if ((document.activeElement === el || (el._focusTargets || []).includes(document.activeElement)) && !force) return;
-        if (el.dataset.dirty === '1' && !force) return;
-        el.value = settings[key] || '';
-        el.dataset.dirty = '';
-      });
-    }
-    ['setBankCode', 'setBankName', 'setBankAccount', 'setAccountName', 'setPayNote'].forEach(id =>
-      $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; }));
-
-    $('saveSettingsBtn').addEventListener('click', async () => {
-      const payload = {
-        bankCode: $('setBankCode').value.trim(), bankName: $('setBankName').value.trim(),
-        bankAccount: $('setBankAccount').value.trim(), accountName: $('setAccountName').value.trim(),
-        payNote: $('setPayNote').value.trim(),
-        payInfoVisible: document.querySelector('input[name="payInfoVisible"]:checked')?.value || ''
-      };
-      try {
-        await mutate('saveSettings', { settings: payload }, { button: $('saveSettingsBtn') });
-        fillSettingsInputs(true);
-        toast('✅ 收款設定已儲存');
-      } catch (e) { alert(e.message); }
-    });
-
-    /* ---------- 團主：複製到下週、分享本週 ---------- */
-
-    $('copyWeekBtn').addEventListener('click', async () => {
-      const list = groupsInWeek(viewWeek);
-      if (!list.length) { alert('這週沒有開團梯次可以複製'); return; }
-      const next = addDays(viewWeek, 7);
-      const exist = groupsInWeek(next).length;
-      let msg = `要把這週的 ${list.length} 個團（店家、菜單、快捷品項、時間）複製到下週 ${md(next)}–${md(addDays(next, 6))} 嗎？\n\n・日期會自動往後一週\n・不會複製訂單`;
-      if (exist) msg += `\n\n⚠️ 下週已經有 ${exist} 個團了，複製後會變成 ${exist + list.length} 個。`;
-      if (!confirm(msg)) return;
-      try {
-        await mutate('copyWeek', { fromMonday: viewWeek, toMonday: next }, { button: $('copyWeekBtn') });
-        viewWeek = next;
-        activeGroupId = OVERVIEW;
-        renderAll(true);
-        updateUrl();
-        toast('✅ 已建立下週的團，可以點各天微調');
-      } catch (e) { alert(e.message); }
-    });
-
-    $('shareWeekBtn').addEventListener('click', async () => {
-      const list = groupsInWeek(viewWeek);
-      let text = `🍱【${md(viewWeek)}–${md(addDays(viewWeek, 6))} 訂餐開放囉！】\n`;
-      list.forEach(g => {
-        text += `${catInfo(g).icon} ${mdw(g.diningDate)} ${g.storeName}（截止 ${(g.cutoffTime || '').slice(5).replace('T', ' ')}）\n`;
-      });
-      text += `\n可以一次看整週菜單、選日期點餐 👇\n${orderLink({ w: viewWeek })}`;
-      await shareText(text);
-    });
-
-    async function shareText(text) {
-      try {
-        if (LIFF_ID && liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')) {
-          await liff.shareTargetPicker([{ type: 'text', text }]);
-          return;
-        }
-      } catch (e) { /* 改用複製 */ }
-      await copyText(text, '✅ 已複製訂餐通知與連結，可以直接貼到 LINE 群組！');
-    }
-
-    /* ---------------- 畫面渲染：單日 ---------------- */
-
-    function renderDay(fillInputs) {
-      const g = getActiveGroup();
-      if (!g) return;
-      topStoreName.textContent = g.storeName || '訂餐系統';
-      topDiningDateText.textContent = g.diningDate ? mdw(g.diningDate) : '未指定';
-      topDeliveryTimeText.textContent = g.deliveryTime ? g.deliveryTime.replace('T', ' ') : '未指定';
-      const img = g.menuImgSrc || FALLBACK_IMG;
-      if (menuImage.getAttribute('src') !== img) menuImage.src = img;
-      adminCurrentTabLabel.textContent = g.tabLabel || g.storeName;
-      const c = catInfo(g);
-      $('lblTopDining').textContent = c.dining;
-      $('lblTopDelivery').textContent = c.delivery;
-      $('lblAdminDining').textContent = c.dining;
-      $('lblAdminDelivery').textContent = c.adminDelivery;
-      renderCatButtons(g);
-      syncFormMode();
-      fillAdminInputs(g, fillInputs);
-      renderPresets();
-      renderOrders();
-    }
-
-    function renderCatButtons(g) {
-      const cur = categoryOf(g);
-      document.querySelectorAll('.cat-btn').forEach(b => {
-        const on = b.dataset.cat === cur;
-        b.className = 'cat-btn border-2 rounded-lg py-1.5 text-xs font-bold transition ' +
-          (on ? CATS[b.dataset.cat].active : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300');
-      });
-      $('catHint').textContent = (g.category ? '' : '（目前依名稱自動判斷）') + {
-        '餐點': '一般便當、午餐。',
-        '飲料': '點餐時要選甜度和冰塊。',
-        '團購': '羊肉爐、麵包、濕紙巾等，日期顯示為「取貨日期」。'
-      }[cur];
-    }
-    document.querySelectorAll('.cat-btn').forEach(b => b.addEventListener('click', () => {
-      const g = getActiveGroup();
-      if (!g || g.category === b.dataset.cat) return;
-      g.category = b.dataset.cat;
-      renderAll(false);
-      saveGroupNow();
-      toast(`已設定為「${CATS[g.category].icon} ${g.category}」`);
-    }));
-
-    function fillAdminInputs(g, force) {
-      const set = (el, v) => {
-        if ((document.activeElement === el || (el._focusTargets || []).includes(document.activeElement)) && !force) return;
-        if (el.value !== (v || '')) el.value = v || '';
-      };
-      set(tabNameInput, g.tabLabel);
-      set(diningDateInput, g.diningDate);
-      set(deliveryTimeInput, g.deliveryTime);
-      set(cutoffTimeInput, g.cutoffTime);
-      set(storeNameInput, g.storeName);
-      set(menuUrlInput, (g.menuImgSrc || '').startsWith('data:') ? '' : g.menuImgSrc);
-    }
-
-
-    function renderPresets() {
-      const g = getActiveGroup();
-      quickSelectChips.innerHTML = '';
-      (g.presets || []).forEach(p => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 flex items-center gap-1.5 transition active:scale-95';
-        btn.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="text-amber-600 font-bold">$${escapeHtml(p.price)}</span>`;
-        btn.addEventListener('click', () => {
-          const rows = itemRowsContainer.querySelectorAll('.item-row');
-          let targetRow = null;
-          if (rows.length > 0) {
-            const lastRow = rows[rows.length - 1];
-            if (!lastRow.querySelector('.item-name-field').value.trim()) targetRow = lastRow;
-          }
-          if (!targetRow) targetRow = createItemRow();
-          targetRow.querySelector('.item-name-field').value = p.name;
-          targetRow.querySelector('.item-price-field').value = p.price;
-          calculateFormTotal();
-        });
-        quickSelectChips.appendChild(btn);
-      });
-
-      presetChipsContainer.innerHTML = '';
-      (g.presets || []).forEach((p, idx) => {
-        const chip = document.createElement('div');
-        chip.className = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-200/80 text-slate-800 text-xs';
-        chip.innerHTML = `<span>${escapeHtml(p.name)} ($${escapeHtml(p.price)})</span>
-          <button type="button" class="text-slate-400 hover:text-rose-600 ml-1 font-bold">×</button>`;
-        chip.querySelector('button').addEventListener('click', () => {
-          g.presets.splice(idx, 1);
-          renderPresets();
-          saveGroupNow();
-        });
-        presetChipsContainer.appendChild(chip);
-      });
-    }
-
-    function buildSummaryMaps(orders) {
-      const overallItemMap = {};
-      const deptMap = {};
-      let totalQty = 0, totalAmount = 0;
-      const personKeySet = new Set();
-      orders.forEach(o => {
-        const subtotal = o.price * o.qty;
-        totalQty += o.qty;
-        totalAmount += subtotal;
-        personKeySet.add(`${o.department}_${o.name}_${o.phone}`);
-        overallItemMap[o.item] = (overallItemMap[o.item] || 0) + o.qty;
-        if (!deptMap[o.department]) deptMap[o.department] = { contacts: new Set(), items: {}, totalQty: 0, totalAmount: 0 };
-        const d = deptMap[o.department];
-        d.contacts.add(`${o.name} (${o.phone})`);
-        d.items[o.item] = (d.items[o.item] || 0) + o.qty;
-        d.totalQty += o.qty;
-        d.totalAmount += subtotal;
-      });
-      return { overallItemMap, deptMap, totalQty, totalAmount, personKeySet };
-    }
-
-    async function deleteOrder(id) {
-      if (!confirm('確定要刪除這筆餐點紀錄嗎？')) return;
-      try {
-        await mutate('deleteOrder', { orderId: id });
-        toast('已刪除');
-      } catch (err) {
-        alert(err.message);
-        refresh();
-      }
-    }
-
-    function renderOrders() {
-      const g = getActiveGroup();
-      const orders = g.orders || [];
-      const closed = isGroupClosed(g);
-      const { overallItemMap, deptMap, totalQty, totalAmount, personKeySet } = buildSummaryMaps(orders);
-
-      ordersTableBody.innerHTML = '';
-      if (orders.length === 0) {
-        ordersTableBody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400 italic">
-          目前【${escapeHtml(g.tabLabel || g.storeName)}】尚無任何點餐紀錄，請從左側表單新增！</td></tr>`;
-      } else {
-        orders.forEach((o, index) => {
-          const subtotal = o.price * o.qty;
-          const canDelete = isAdminAuthenticated || (o.mine && !closed && (o.payStatus === PAY_UNPAID || isTreat(g)));
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50 transition text-slate-700' + (o.mine ? ' bg-emerald-50/50' : '');
-          tr.innerHTML = `
-            <td class="py-2.5 px-3 text-xs text-slate-400 font-mono">${index + 1}</td>
-            <td class="py-2.5 px-3"><span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(o.department)}</span></td>
-            <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(o.name)}${o.mine ? ' <span class="text-[10px] font-bold text-emerald-600">(我)</span>' : ''}
-              ${o.lineName && o.lineName !== o.name ? `<div class="text-[10px] font-normal text-slate-400"><i class="fa-brands fa-line"></i> ${escapeHtml(o.lineName)}</div>` : ''}</td>
-            <td class="py-2.5 px-3 text-xs font-mono text-slate-600">${escapeHtml(o.phone || '-')}</td>
-            <td class="py-2.5 px-3 font-medium">${escapeHtml(o.item)}</td>
-            <td class="py-2.5 px-3 text-right font-mono text-slate-600">$${o.price}</td>
-            <td class="py-2.5 px-3 text-center font-bold text-slate-800">${o.qty}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-600">$${subtotal.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-500">${escapeHtml(o.note || '-')}</td>
-            <td class="py-2.5 px-3 text-center">${payBadge(o, isAdminAuthenticated && !isTreat(g), isTreat(g))}</td>
-            <td class="py-2.5 px-3 text-center">${canDelete
-              ? `<button class="delete-btn text-slate-400 hover:text-rose-600 transition text-xs p-1" data-id="${escapeHtml(o.id)}" title="刪除此筆"><i class="fa-regular fa-trash-can pointer-events-none"></i></button>`
-              : '<span class="text-slate-200 text-xs">—</span>'}</td>`;
-          ordersTableBody.appendChild(tr);
-        });
-      }
-
-      ordersTableBody.querySelectorAll('.delete-btn').forEach(btn =>
-        btn.addEventListener('click', e => deleteOrder(e.currentTarget.getAttribute('data-id'))));
-
-      // 團主點付款狀態：未付/待確認 → 已付款；已付款 → 改回未付
-      ordersTableBody.querySelectorAll('.pay-toggle-btn').forEach(btn => btn.addEventListener('click', async e => {
-        const id = e.currentTarget.dataset.payId;
-        const o = orders.find(x => x.id === id);
-        if (!o) return;
-        const sub = money(o.price * o.qty);
-        try {
-          if (o.payStatus === PAY_PAID) {
-            if (!confirm(`把【${o.name} ${o.item}】${sub} 改回「未付」？`)) return;
-            await mutate('setPayment', { orderIds: [id], status: PAY_UNPAID });
-          } else {
-            const how = o.payStatus === PAY_REPORTED ? `（對方回報：${o.payMethod} ${o.payNote || ''}）` : '（記為現金）';
-            if (!confirm(`確認已收到【${o.name} ${o.item}】${sub}？${how}`)) return;
-            await mutate('setPayment', { orderIds: [id], status: PAY_PAID, method: '現金' });
-          }
-        } catch (err) { alert(err.message); }
-      }));
-
-      statPeopleCount.textContent = personKeySet.size;
-      statTotalQty.textContent = totalQty;
-      statTotalAmount.textContent = totalAmount.toLocaleString();
-      footTotalQty.textContent = totalQty;
-      footTotalAmount.textContent = `$${totalAmount.toLocaleString()}`;
-      orderListBadge.textContent = `${orders.length} 筆`;
-
-      summaryContainer.innerHTML = '';
-      if (orders.length === 0) {
-        summaryBadge.textContent = '共 0 項';
-        summaryContainer.innerHTML = `<span class="text-slate-400 text-xs italic">尚無點餐資料</span>`;
-        return;
-      }
-
-      if (summaryViewMode === 'dept') {
-        const deptKeys = Object.keys(deptMap);
-        summaryBadge.textContent = `共 ${deptKeys.length} 個部門分袋`;
-        deptKeys.forEach(deptName => {
-          const dData = deptMap[deptName];
-          let itemsHtml = '';
-          for (const [itName, itQty] of Object.entries(dData.items).sort((a, b) => a[0].localeCompare(b[0], 'zh-Hant'))) {
-            itemsHtml += `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800">
-              <span>${escapeHtml(itName)}</span><span class="bg-amber-500 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">×${itQty}</span></div>`;
-          }
-          const contactBadge = showContactInSummary
-            ? `<span class="text-xs text-slate-500 font-normal">（聯絡人：${escapeHtml(Array.from(dData.contacts).join('、'))}）</span>` : '';
-          const card = document.createElement('div');
-          card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5 hover:border-amber-300 transition shadow-xs';
-          card.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-md bg-amber-500 text-white flex items-center justify-center text-xs font-bold"><i class="fa-solid fa-box"></i></span>
-                <span class="font-bold text-slate-800 text-sm">【${escapeHtml(deptName)}】分袋</span>${contactBadge}
-              </div>
-              <div class="text-xs font-bold text-slate-700">部門共 <span class="text-indigo-600 font-black">${dData.totalQty}</span> 份 ｜
-                <span class="text-amber-600 font-black">$${dData.totalAmount.toLocaleString()}</span></div>
-            </div>
-            <div class="flex flex-wrap gap-1.5 pt-1">${itemsHtml}</div>`;
-          summaryContainer.appendChild(card);
-        });
-      } else {
-        const itemKeys = Object.keys(overallItemMap).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-        summaryBadge.textContent = `共 ${itemKeys.length} 種餐點品項`;
-        const flexBox = document.createElement('div');
-        flexBox.className = 'flex flex-wrap gap-2 text-xs';
-        itemKeys.forEach(itemName => {
-          const badge = document.createElement('div');
-          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 font-semibold text-sm';
-          badge.innerHTML = `<span>${escapeHtml(itemName)}</span><span class="bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">×${overallItemMap[itemName]}</span>`;
-          flexBox.appendChild(badge);
-        });
-        summaryContainer.appendChild(flexBox);
-      }
-    }
-
-    /* ---------------- 點餐表單 ---------------- */
-
-    function createItemRow(itemName = '', price = '', qty = 1, note = '') {
-      const cinfo = catInfo(getActiveGroup());
-      const drink = isDrink(getActiveGroup());
-      const div = document.createElement('div');
-      div.className = 'item-row bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5 relative transition hover:border-amber-300';
-      div.innerHTML = `
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 item-index-label">品項</span>
-          <button type="button" class="remove-row-btn text-xs text-slate-400 hover:text-rose-600 transition" title="移除此品項"><i class="fa-solid fa-trash-can mr-0.5"></i> 移除</button>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">餐點名稱 <span class="text-rose-500">*</span></label>
-          <input type="text" class="item-name-field w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" required placeholder="輸入餐點名稱" value="${escapeHtml(itemName)}">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">單價 ($) <span class="text-rose-500">*</span></label>
-            <input type="number" inputmode="numeric" min="0" step="1" class="item-price-field w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" required placeholder="0" value="${escapeHtml(price)}">
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">份數 <span class="text-rose-500">*</span></label>
-            <div class="flex items-center">
-              <button type="button" class="row-minus-btn w-8 h-8 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-l-lg font-bold flex items-center justify-center">-</button>
-              <input type="number" inputmode="numeric" min="1" class="item-qty-field w-full text-center text-sm border-y border-slate-300 h-8 focus:outline-none" value="${qty}">
-              <button type="button" class="row-plus-btn w-8 h-8 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-r-lg font-bold flex items-center justify-center">+</button>
-            </div>
-          </div>
-        </div>
-        ${drink ? `
-        <div class="grid grid-cols-2 gap-2 bg-teal-50/70 border border-teal-200 rounded-lg p-2">
-          <div>
-            <label class="block text-[11px] font-bold text-teal-800 mb-1">🍯 甜度 <span class="text-rose-500">*</span></label>
-            <select class="item-sugar-field w-full text-sm border border-teal-300 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
-              <option value="">請選擇</option>${SUGAR_OPTS.map(o => `<option>${o}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-teal-800 mb-1">🧊 冰塊 <span class="text-rose-500">*</span></label>
-            <select class="item-ice-field w-full text-sm border border-teal-300 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
-              <option value="">請選擇</option>${ICE_OPTS.map(o => `<option>${o}</option>`).join('')}
-            </select>
-          </div>
-        </div>` : ''}
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">${cinfo.noteLabel}</label>
-          <input type="text" class="item-note-field w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="${cinfo.notePh}" value="${escapeHtml(note)}">
-          <div class="${cinfo.warn ? '' : 'hidden '}mt-1.5 p-2 bg-amber-50/80 rounded-lg border border-amber-200/60 text-[11px] text-amber-900 leading-relaxed flex items-start gap-1.5">
-            <i class="fa-solid fa-circle-exclamation text-amber-600 mt-0.5 flex-shrink-0 text-xs"></i>
-            <span>備註欄僅能盡力配合，無法保證完全達成。若無法配合時將維持原樣出餐，恕無法更換其他品項或退費，敬請包涵。</span>
-          </div>
-        </div>`;
-
-      const qtyInputEl = div.querySelector('.item-qty-field');
-      div.querySelector('.row-minus-btn').addEventListener('click', () => {
-        const val = parseInt(qtyInputEl.value) || 1;
-        if (val > 1) { qtyInputEl.value = val - 1; calculateFormTotal(); }
-      });
-      div.querySelector('.row-plus-btn').addEventListener('click', () => {
-        qtyInputEl.value = (parseInt(qtyInputEl.value) || 1) + 1;
-        calculateFormTotal();
-      });
-      div.querySelector('.item-price-field').addEventListener('input', calculateFormTotal);
-      qtyInputEl.addEventListener('input', calculateFormTotal);
-      div.querySelector('.remove-row-btn').addEventListener('click', () => {
-        if (itemRowsContainer.querySelectorAll('.item-row').length <= 1) { alert('請至少保留一個餐點品項！'); return; }
-        div.remove();
-        updateItemRowIndices();
-        calculateFormTotal();
-      });
-
-      itemRowsContainer.appendChild(div);
-      updateItemRowIndices();
-      calculateFormTotal();
-      return div;
-    }
-
-    function updateItemRowIndices() {
-      itemRowsContainer.querySelectorAll('.item-row').forEach((row, i) => {
-        row.querySelector('.item-index-label').textContent = `品項 #${i + 1}`;
-      });
-    }
-
-    function calculateFormTotal() {
-      let totalAmount = 0, totalCount = 0;
-      itemRowsContainer.querySelectorAll('.item-row').forEach(row => {
-        const price = parseFloat(row.querySelector('.item-price-field').value) || 0;
-        const qty = parseInt(row.querySelector('.item-qty-field').value) || 0;
-        totalAmount += price * qty;
-        totalCount += qty;
-      });
-      formSubtotal.textContent = totalAmount.toLocaleString();
-      formTotalCount.textContent = `共 ${totalCount} 份`;
-    }
-
-    addItemRowBtn.addEventListener('click', () => createItemRow());
-
-    orderForm.addEventListener('submit', async e => {
-      e.preventDefault();
-      const g = getActiveGroup();
-      if (!g || isGroupClosed(g)) { alert('⚠️ 此梯次訂單已經截止收單，無法再新增餐點！'); return; }
-      const department = deptInput.value.trim();
-      const name = userNameInput.value.trim();
-      const phone = phoneInput.value.trim();
-      if (!department || !name || !phone) { alert('請完整填寫「部門/單位」、「訂餐人姓名」與「連絡電話/分機」！'); return; }
-      const rows = itemRowsContainer.querySelectorAll('.item-row');
-      const items = [];
-      for (let idx = 0; idx < rows.length; idx++) {
-        const row = rows[idx];
-        let item = row.querySelector('.item-name-field').value.trim();
-        const sugarEl = row.querySelector('.item-sugar-field'), iceEl = row.querySelector('.item-ice-field');
-        if (sugarEl && item) {
-          if (!sugarEl.value || !iceEl.value) { alert(`品項 #${idx + 1}「${item}」請選擇甜度和冰塊！`); return; }
-          item = drinkItemName(item, sugarEl.value, iceEl.value);
-        }
-        const price = parseFloat(row.querySelector('.item-price-field').value);
-        const qty = parseInt(row.querySelector('.item-qty-field').value) || 1;
-        const note = row.querySelector('.item-note-field').value.trim();
-        if (!item || isNaN(price)) { alert(`品項 #${idx + 1} 的名稱或金額尚未填寫完整！`); return; }
-        items.push({ department, name, phone, item, price, qty, note });
-      }
-      if (items.length === 0) { alert('請至少新增一項餐點！'); return; }
-
-      try {
-        await mutate('addOrders', { groupId: g.id, orders: items }, { button: submitOrderBtn });
-        safeStorage('set', 'lunch_my_info', JSON.stringify({ department, name, phone }));
-        itemRowsContainer.innerHTML = '';
-        createItemRow();
-        const others = groupsInWeek(viewWeek).filter(x => x.id !== g.id && !isGroupClosed(x) && !(x.orders || []).some(o => o.mine));
-        let msg = `✅ 已成功送出【${g.tabLabel || g.storeName}】${department}（${name}）共 ${items.length} 道餐點！`;
-        if (isTreat(g)) msg += `\n\n🎁 這團由 ${g.treatBy} 請客，不用付款！`;
-        else msg += `\n\n💰 付款：到「總覽 → 我的本週訂單」勾選後按「我已付款」，可以一天一付或整週一起付。`;
-        if (others.length) msg += `\n\n📅 這週還有 ${others.length} 天可以點：${others.map(x => mdw(x.diningDate)).join('、')}`;
-        alert(msg);
-      } catch (err) {
-        alert(err.message);
-        refresh();
-      }
-    });
-
-    function prefillMyInfo() {
-      let info = {};
-      try { info = JSON.parse(safeStorage('get', 'lunch_my_info') || '{}') || {}; } catch (e) {}
-      if (info.department) deptInput.value = info.department;
-      if (info.phone) phoneInput.value = info.phone;
-      userNameInput.value = info.name || lineName || '';
-    }
-
-    /* ---------------- 團主後台 ---------------- */
-
-    function setAdminState(on) {
-      isAdminAuthenticated = on;
-      if (!on) { adminToken = ''; safeStorage('del', 'lunch_admin_token'); }
-      if (on) adminPanelOpen = true;
-      addWeekGroupBtn.classList.toggle('hidden', !on);
-      clearAllBtn.classList.toggle('hidden', !on);
-      if (on) {
-        adminAuthBtnText.textContent = '團主後台 (已解鎖)';
-        adminLockIcon.className = 'fa-solid fa-lock-open text-emerald-600';
-        adminAuthBtn.className = 'text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3 py-2 rounded-lg font-bold transition flex items-center gap-1.5 border border-emerald-300';
-      } else {
-        adminAuthBtnText.textContent = '團主管理 (需密碼)';
-        adminLockIcon.className = 'fa-solid fa-lock text-amber-600';
-        adminAuthBtn.className = 'text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 border border-slate-300';
-      }
-      if (viewWeek) renderAll(on);
-    }
-
-    adminAuthBtn.addEventListener('click', () => {
-      if (isAdminAuthenticated) {
-        adminPanelOpen = !adminPanelOpen;
-        renderAll(false);
-      } else {
-        adminPasswordInput.value = '';
-        passwordErrorMsg.classList.add('hidden');
-        passwordModal.classList.remove('hidden');
-        adminPasswordInput.focus();
-      }
-    });
-
-    cancelPasswordBtn.addEventListener('click', () => passwordModal.classList.add('hidden'));
-
-    passwordForm.addEventListener('submit', async e => {
-      e.preventDefault();
-      const btn = passwordForm.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      try {
-        const data = await api('login', { password: adminPasswordInput.value });
-        adminToken = data.adminToken;
-        safeStorage('set', 'lunch_admin_token', adminToken);
-        passwordModal.classList.add('hidden');
-        setAdminState(true);
-        refresh();   // 重新取得資料（團主可看到所有付款備註）
-      } catch (err) {
-        passwordErrorMsg.textContent = err.message;
-        passwordErrorMsg.classList.remove('hidden');
-        adminPasswordInput.select();
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    function logoutAdmin() {
-      setAdminState(false);
-      alert('已安全登出並鎖定團主後台！');
-    }
-    $('lockAdminBtn').addEventListener('click', logoutAdmin);
-    $('lockAdminBtn2').addEventListener('click', logoutAdmin);
-
-    addWeekGroupBtn.addEventListener('click', async () => {
-      const newLabel = prompt(`請輸入新開團梯次名稱（會建立在 ${md(viewWeek)} 那一週，之後可以改日期）：`, '新開團梯次');
-      if (!newLabel) return;
-      const today = formatDate(new Date());
-      const day = mondayOf(today) === viewWeek ? today : viewWeek;
-      const newGroup = {
-        id: 'group_' + Date.now(),
-        tabLabel: newLabel,
-        storeName: '新開團店家',
-        diningDate: day,
-        deliveryTime: `${day}T11:45`,
-        cutoffTime: `${day}T10:00`,
-        isForceClosed: false,
-        menuImgSrc: FALLBACK_IMG,
-        presets: [{ name: '招牌餐點', price: 100 }]
-      };
-      try {
-        activeGroupId = newGroup.id;
-        await mutate('saveGroup', { group: newGroup }, { fillInputs: true, button: addWeekGroupBtn });
-        updateUrl();
-      } catch (err) {
-        activeGroupId = OVERVIEW;
-        alert(err.message);
-      }
-    });
-
-    async function deleteGroupById(targetId) {
-      const target = weeklyGroups.find(g => g.id === targetId);
-      if (!target) return;
-      const n = (target.orders || []).length;
-      if (!confirm(`確定要將【${target.tabLabel || target.storeName}】(${mdw(target.diningDate)}) 整筆刪除嗎？\n（包含裡面的 ${n} 筆訂單與付款紀錄，無法復原）`)) return;
-      try {
-        if (activeGroupId === targetId) activeGroupId = OVERVIEW;
-        await mutate('deleteGroup', { groupId: targetId }, { fillInputs: true });
-        updateUrl();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    deleteGroupBtn.addEventListener('click', () => deleteGroupById(activeGroupId));
-
-    tabNameInput.addEventListener('input', () => {
-      const g = getActiveGroup();
-      g.tabLabel = tabNameInput.value.trim() || g.storeName;
-      adminCurrentTabLabel.textContent = g.tabLabel;
-      renderGroupTabs();
-      saveGroupSoon();
-    });
-    storeNameInput.addEventListener('input', () => {
-      const g = getActiveGroup();
-      g.storeName = storeNameInput.value.trim() || '訂餐系統';
-      topStoreName.textContent = g.storeName;
-      saveGroupSoon();
-    });
-    diningDateInput.addEventListener('change', () => {
-      const g = getActiveGroup();
-      const oldDay = parseDay(g.diningDate), newDay = parseDay(diningDateInput.value);
-      if (oldDay && newDay) {
-        const diff = Math.round((newDay - oldDay) / 86400000);
-        const shift = t => (/^\d{4}-\d{2}-\d{2}/.test(t || '') ? addDays(t.slice(0, 10), diff) + t.slice(10) : t);
-        if (diff) {
-          g.deliveryTime = shift(g.deliveryTime);
-          g.cutoffTime = shift(g.cutoffTime);
-          g.isForceClosed = false;
-          deliveryTimeInput.value = g.deliveryTime || '';
-          cutoffTimeInput.value = g.cutoffTime || '';
-          toast(`送達與截止時間也一起移到 ${md(diningDateInput.value)}，請確認截止時間`);
-        }
-      }
-      g.diningDate = diningDateInput.value;
-      viewWeek = mondayOf(g.diningDate);
-      renderAll(false);
-      saveGroupNow();
-    });
-    deliveryTimeInput.addEventListener('change', () => {
-      getActiveGroup().deliveryTime = deliveryTimeInput.value;
-      renderAll(false);
-      saveGroupNow();
-    });
-
-    applyCutoffBtn.addEventListener('click', async () => {
-      if (!cutoffTimeInput.value) return;
-      const g = getActiveGroup();
-      g.cutoffTime = cutoffTimeInput.value;
-      g.isForceClosed = false;
-      updateCountdown();
-      await saveGroupNow();
-      toast('已更新此團的收單截止時間！');
-    });
-
-    forceCloseBtn.addEventListener('click', async () => {
-      const g = getActiveGroup();
-      if (!confirm(`確定要提前截止【${g.tabLabel || g.storeName}】的收單嗎？`)) return;
-      g.isForceClosed = true;
-      updateCountdown();
-      await saveGroupNow();
-      toast('已截止收單');
-    });
-
-    reopenBtn.addEventListener('click', async () => {
-      const g = getActiveGroup();
-      g.isForceClosed = false;
-      g.cutoffTime = formatDateTimeLocal(new Date(Date.now() + 30 * 60 * 1000));
-      cutoffTimeInput.value = g.cutoffTime;
-      updateCountdown();
-      await saveGroupNow();
-      toast('已重新開放訂單，截止時間延長 30 分鐘！');
-    });
-
-    addPresetBtn.addEventListener('click', () => {
-      const g = getActiveGroup();
-      const name = newPresetName.value.trim();
-      const price = parseFloat(newPresetPrice.value);
-      if (!name || isNaN(price)) { alert('請完整輸入餐點名稱與金額'); return; }
-      g.presets = g.presets || [];
-      g.presets.push({ name, price });
-      newPresetName.value = '';
-      newPresetPrice.value = '';
-      renderPresets();
-      saveGroupNow();
-    });
-
-    applyMenuUrlBtn.addEventListener('click', () => {
-      const url = menuUrlInput.value.trim();
-      if (!url) return;
-      getActiveGroup().menuImgSrc = url;
-      menuImage.src = url;
-      saveGroupNow();
-    });
-
-    menuFileInput.addEventListener('change', async e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const g = getActiveGroup();
-      try {
-        toast('菜單上傳中...', 10000);
-        const dataUrl = await shrinkImage(file, 1600, 0.85);
-        mutationSeq++;
-        pendingSaves++;
-        let res;
-        try { res = await api('uploadMenu', { dataUrl }); } finally { pendingSaves--; }
-        g.menuImgSrc = res.url;
-        menuImage.src = res.url;
-        menuUrlInput.value = res.url;
-        await saveGroupNow();
-        toast('✅ 菜單已更新');
-      } catch (err) {
-        alert('上傳失敗：' + err.message);
-      } finally {
-        menuFileInput.value = '';
-      }
-    });
-
-    function shrinkImage(file, maxSize, quality) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(img.src);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.onerror = () => reject(new Error('無法讀取這張圖片'));
-        img.src = URL.createObjectURL(file);
-      });
-    }
-
-    shareLinkBtn.addEventListener('click', async () => {
-      const g = getActiveGroup();
-      const ci = catInfo(g);
-      const text = `${ci.icon}【${g.tabLabel || g.storeName}】開放${categoryOf(g) === '團購' ? '團購' : '訂餐'}囉！\n🏪 ${g.storeName}\n📅 ${ci.dining}：${mdw(g.diningDate)}\n⏰ 截止：${(g.cutoffTime || '').replace('T', ' ')}\n👉 點這裡訂餐：${orderLink({ g: g.id })}`;
-      await shareText(text);
-    });
-
-    clearAllBtn.addEventListener('click', async () => {
-      const g = getActiveGroup();
-      if (!g || !g.orders || g.orders.length === 0) return;
-      if (!confirm(`確定要清空【${g.tabLabel || g.storeName}】目前的點餐記錄嗎？\n（試算表裡這團的訂單和付款紀錄也會一起刪除）`)) return;
-      try {
-        await mutate('clearOrders', { groupId: g.id });
-        toast('已清空');
-      } catch (err) { alert(err.message); }
-    });
-
-    copyLineBtn.addEventListener('click', () => {
-      const g = getActiveGroup();
-      const orders = g.orders || [];
-      if (orders.length === 0) { alert('此梯次目前尚無點餐資料！'); return; }
-      const { overallItemMap, deptMap, totalQty, totalAmount } = buildSummaryMaps(orders);
-      const ci = catInfo(g);
-      let text = `${ci.icon}【${g.storeName} (${g.tabLabel}) 團購訂單統計】\n`;
-      text += `📅 ${ci.dining}：${g.diningDate || '未指定'}\n`;
-      text += `🚚 預計${ci.delivery.replace('時間', '')}：${g.deliveryTime ? g.deliveryTime.replace('T', ' ') : '未指定'}\n`;
-      text += `⏰ 結單時間：${g.cutoffTime ? g.cutoffTime.replace('T', ' ') : '未指定'}\n`;
-      text += `========================\n📦【請店家協助依部門分裝】\n========================\n`;
-      for (const [dept, d] of Object.entries(deptMap)) {
-        text += `🔹【${dept}】(共 ${d.totalQty} 份 / $${d.totalAmount.toLocaleString()})\n`;
-        if (showContactInSummary) text += `   聯絡人：${Array.from(d.contacts).join('、')}\n`;
-        for (const [it, q] of Object.entries(d.items).sort((a, b) => a[0].localeCompare(b[0], 'zh-Hant'))) text += `   • ${it} × ${q}\n`;
-        text += `\n`;
-      }
-      text += `------------------------\n📋【全單品項總彙總（快速點餐）】\n`;
-      for (const [item, qty] of Object.entries(overallItemMap).sort((a, b) => a[0].localeCompare(b[0], 'zh-Hant'))) text += `• ${item} × ${qty}\n`;
-      text += `------------------------\n💰 總計：共 ${totalQty} 份 ｜ 總金額：$${totalAmount.toLocaleString()} 元\n`;
-      copyText(text, '✅ 叫餐清單已成功複製！可直接貼給店家！');
-    });
-
-    exportCsvBtn.addEventListener('click', () => {
-      const g = getActiveGroup();
-      const orders = g.orders || [];
-      if (orders.length === 0) { alert('此梯次尚無資料可供匯出'); return; }
-      const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-      let csv = '﻿梯次,編號,部門/單位,訂餐人姓名,電話/分機,餐點名稱,單價,份數,小計,備註,付款狀態,付款方式,付款備註,LINE名稱,送出時間,用餐日期,預計送達\n';
-      orders.forEach((o, i) => {
-        csv += [g.tabLabel, i + 1, o.department, o.name, o.phone, o.item, o.price, o.qty, o.price * o.qty,
-          o.note, o.payStatus, o.payMethod, o.payNote, o.lineName, o.createdAt, g.diningDate, g.deliveryTime].map(q).join(',') + '\n';
-      });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `${g.storeName}_${g.tabLabel}_訂單清單_${g.diningDate}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    });
-
-    /* ---------------- 其他介面 ---------------- */
-
-    $('prevWeekBtn').addEventListener('click', () => { viewWeek = addDays(viewWeek, -7); activeGroupId = OVERVIEW; renderAll(true); updateUrl(); });
-    $('nextWeekBtn').addEventListener('click', () => { viewWeek = addDays(viewWeek, 7); activeGroupId = OVERVIEW; renderAll(true); updateUrl(); });
-
-    viewModeDeptBtn.addEventListener('click', () => {
-      summaryViewMode = 'dept';
-      viewModeDeptBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition font-bold';
-      viewModeItemBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition';
-      renderOrders();
-    });
-    viewModeItemBtn.addEventListener('click', () => {
-      summaryViewMode = 'item';
-      viewModeItemBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition font-bold';
-      viewModeDeptBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition';
-      renderOrders();
-    });
-    toggleContactBtn.addEventListener('click', () => {
-      showContactInSummary = !showContactInSummary;
-      if (showContactInSummary) {
-        toggleContactBtn.innerHTML = '<i class="fa-regular fa-eye text-indigo-500"></i><span>隱藏聯絡資訊</span>';
-        toggleContactBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 transition flex items-center gap-1';
-      } else {
-        toggleContactBtn.innerHTML = '<i class="fa-regular fa-eye-slash text-slate-500"></i><span>顯示聯絡資訊</span>';
-        toggleContactBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition flex items-center gap-1';
-      }
-      renderOrders();
-    });
-
-    menuImage.addEventListener('click', () => { modalImg.src = menuImage.src; imageModal.classList.remove('hidden'); });
-    closeModalBtn.addEventListener('click', () => imageModal.classList.add('hidden'));
-    imageModal.addEventListener('click', e => { if (e.target === imageModal) imageModal.classList.add('hidden'); });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { imageModal.classList.add('hidden'); passwordModal.classList.add('hidden'); payModal.classList.add('hidden'); }
-    });
 
     /* ---------------- 啟動 ---------------- */
-
-    function showFatal(title, detail) {
-      $('loadingIcon').textContent = '⚠️';
-      $('loadingIcon').classList.remove('animate-pulse', 'bg-amber-500');
-      $('loadingIcon').classList.add('bg-rose-500');
-      $('loadingText').textContent = title;
-      $('loadingDetail').textContent = detail || '';
-      $('loadingRetryBtn').classList.remove('hidden');
-    }
-    $('loadingRetryBtn').addEventListener('click', () => location.reload());
-
-    // 預設顯示哪一週：最早一個還在收單的團那週 → 本週（有團的話）→ 最近有團的一週
-    function pickDefaultWeek() {
-      const thisWeek = mondayOf(formatDate(new Date()));
-      const open = weeklyGroups.filter(g => !isGroupClosed(g) && g.diningDate)
-        .sort((a, b) => a.diningDate.localeCompare(b.diningDate));
-      if (open.length) return mondayOf(open[0].diningDate);
-      if (groupsInWeek(thisWeek).length) return thisWeek;
-      const weeks = [...new Set(weeklyGroups.map(g => mondayOf(g.diningDate)))].sort();
-      return weeks.length ? weeks[weeks.length - 1] : thisWeek;
+    function showFatal(title, msg) {
+      $('loading').innerHTML = `<div style="padding:24px;text-align:center"><h2 style="color:var(--danger)">${esc(title)}</h2><p>${esc(msg)}</p><button onclick="location.reload()">重新整理</button></div>`;
+      $('loading').classList.remove('hidden');
     }
 
-    (async function start() {
-      if (!API_URL) { showFatal('尚未完成設定', '請在 index.html 的設定區填入 API_URL。'); return; }
+    (async function boot() {
       try {
-        $('loadingText').textContent = LIFF_ID ? '正在使用 LINE 登入...' : '正在連線訂餐系統...';
-        await initLine();
-        $('loadingText').textContent = '正在載入訂單...';
-        const data = await api('getAll');
-        weeklyGroups = data.groups;
-        const params = new URLSearchParams(location.search);
-        const wantG = params.get('g');
-        const wantW = params.get('w');
-        if (wantG && weeklyGroups.some(g => g.id === wantG)) {
-          activeGroupId = wantG;
-        } else {
-          activeGroupId = OVERVIEW;
-          viewWeek = (wantW && /^\d{4}-\d{2}-\d{2}$/.test(wantW)) ? mondayOf(wantW) : pickDefaultWeek();
+        if (ADMIN_ONLY) { await enterAdmin(); return; }
+        if (LIFF_ID) {
+          $('loadingText').textContent = '正在使用 LINE 登入...';
+          await liff.init({ liffId: LIFF_ID });
+          if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+          idToken = liff.getIDToken();
         }
-        if (adminToken) { isAdminAuthenticated = true; setAdminState(true); }
-        applyState(data, { fillInputs: true });
-        if (adminToken) refresh();   // 確認團主登入仍有效
-        prefillMyInfo();
-        if (!itemRowsContainer.children.length) createItemRow();
-        updateUrl();
-        $('loadingOverlay').classList.add('hidden');
+        $('loadingText').textContent = '正在載入資料...';
+        const d = await api('init');
+        lineName = d.me.lineName; shifts = d.shifts; units = d.units; settings = d.settings; setNow(d.now);
+        profile = d.profile; myRecords = d.records;
+        $('meChip').textContent = lineName || '未登入 LINE';
+        fillShiftSelect();
+        renderStaff();
+        $('staffView').classList.remove('hidden');
+        $('loading').classList.add('hidden');
+        if (!profile) openProfile(true);
+        else if (!profile.empType) openProfile(true, '系統新增「身分」欄位，請補選正式或兼職後儲存。');
       } catch (err) {
-        showFatal('無法連線訂餐系統', err.message);
+        showFatal('無法連線加班登記系統', err.message);
       }
     })();
+
+    /* ---------------- 一般人員畫面 ---------------- */
+    function renderStaff() {
+      $('profileText').innerHTML = profile
+        ? `<b>${esc(profile.name)}</b>　${esc(profile.unit)}｜員工代號 ${esc(profile.empId)}｜${profile.empType ? esc(profile.empType) : '<span class="err">未選身分</span>'}`
+        : '<span class="err">尚未填寫個人資料</span>';
+      const cp = closingPeriod(), cdl = deadlineOf(cp);
+      $('deadlineCard').innerHTML = `⏰ 本期 <b>${cp.label}</b>（${slashDate(cp.from).slice(5)}～${slashDate(cp.to).slice(5)}）
+        將於 <b class="err">${fmtDl(cdl)}</b> 截止，截止後就不能再新增或修改。`;
+      const box = $('myList');
+      if (!myRecords.length) { box.innerHTML = '<div class="empty">還沒有加班紀錄</div>'; return; }
+      const groups = new Map();
+      myRecords.slice().sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).forEach(r => {
+        const p = periodOf(r.date);
+        if (!groups.has(p.from)) groups.set(p.from, { p, list: [] });
+        groups.get(p.from).list.push(r);
+      });
+      box.innerHTML = Array.from(groups.values()).map(({ p, list }) => {
+        const mins = list.reduce((s, r) => s + (Number(r.minutes) || 0), 0);
+        const days = new Set(list.map(r => r.date)).size;
+        const locked = isLocked(p);
+        return `<div class="period-h"><h3>${p.label}　<span>${slashDate(p.from).slice(5)}～${slashDate(p.to).slice(5)}</span></h3>
+          <span>${days} 天・共 ${mins} 分鐘</span></div>` +
+          (locked ? `<div class="hint" style="margin:-4px 4px 8px">🔒 已於 ${fmtDl(deadlineOf(p))} 截止，需要更正請找管理者</div>` : '') +
+          list.map(r => `<div class="rec">
+            <div class="top"><span class="d">${shortDate(r.date)}　${esc(r.start)}–${esc(r.end)}</span><span class="m">${r.minutes} 分</span></div>
+            <div class="s">班別 ${esc(r.shiftCode)}・${esc(reasonText(r))}${r.adjustText ? '\n加補：' + esc(r.adjustText).replace(/\n/g, '、') : ''}</div>
+            <div class="acts">${locked ? '<span class="hint">🔒 已截止</span>' : `<button class="ghost" data-edit="${esc(r.id)}">修改</button>`}</div>
+          </div>`).join('');
+      }).join('');
+    }
+    $('myList').addEventListener('click', e => {
+      const id = e.target.dataset.edit;
+      if (id && !needRelogin()) openRecord('staff', myRecords.find(r => r.id === id));
+    });
+    $('newRecBtn').addEventListener('click', () => {
+      if (!profile) return openProfile(true);
+      if (!profile.empType) return openProfile(true, '請先補選身分（正式／兼職）。');
+      if (needRelogin()) return;
+      openRecord('staff', null);
+    });
+    $('editProfileBtn').addEventListener('click', () => openProfile(false));
+    $('toAdminBtn').addEventListener('click', enterAdmin);
+
+    function openProfile(firstTime, note) {
+      fillUnitSelect($('pfUnit'), '請選擇單位');
+      $('pfUnit').value = profile ? profile.unit : '';
+      $('pfEmp').value = profile ? profile.empId : '';
+      $('pfName').value = profile ? profile.name : '';
+      $('pfType').value = profile ? (profile.empType || '') : '';
+      $('pfErr').textContent = note || '';
+      $('pfCancel').classList.toggle('hidden', !!firstTime && (!profile || !profile.empType));
+      $('profileModal').classList.remove('hidden');
+    }
+    $('pfCancel').addEventListener('click', () => $('profileModal').classList.add('hidden'));
+    $('pfSave').addEventListener('click', async () => {
+      const p = { unit: $('pfUnit').value, empId: $('pfEmp').value.trim(), name: $('pfName').value.trim(), empType: $('pfType').value };
+      if (!p.unit || !p.empId || !p.name || !p.empType) { $('pfErr').textContent = '四個欄位都要填'; return; }
+      $('pfSave').disabled = true;
+      try {
+        const d = await api('saveProfile', { profile: p });
+        profile = d.profile;
+        if (d.records) myRecords = d.records;
+        $('profileModal').classList.add('hidden');
+        renderStaff();
+        toast('個人資料已儲存');
+      } catch (err) { $('pfErr').textContent = err.message; }
+      $('pfSave').disabled = false;
+    });
+
+    /* ---------------- 加班紀錄表單 ---------------- */
+    function openRecord(mode, rec) {
+      editing = { mode, rec };
+      $('recTitle').textContent = rec ? '修改加班紀錄' : (mode === 'admin' ? '代填加班紀錄' : '新增加班紀錄');
+      $('recWhoCard').classList.toggle('hidden', mode !== 'admin');
+      if (mode === 'admin') {
+        fillUnitSelect($('rfUnit'), '請選擇');
+        $('rfUnit').value = rec ? rec.unit : '';
+        $('rfEmp').value = rec ? rec.empId : '';
+        $('rfName').value = rec ? rec.name : '';
+        $('rfType').value = rec ? (rec.empType || '') : '';
+      }
+      $('rfDate').value = rec ? rec.date : ymd(new Date());
+      $('rfShift').value = rec ? rec.shiftCode : (lastShift() || '');
+      $('rfStart').value = rec ? rec.start : '';
+      $('rfEnd').value = rec ? rec.end : '';
+      $('rfChart').value = rec ? rec.chartNo : '';
+      setKind(rec ? (rec.chartNo ? 'patient' : 'other') : '');
+      $('rfPatient').value = rec ? rec.patient : '';
+      $('rfReason').value = rec ? rec.reason : '';
+      $('adjList').innerHTML = '';
+      (rec ? rec.adjust || [] : []).forEach(addAdjRow);
+      $('rfErr').textContent = '';
+      $('rfDelete').classList.toggle('hidden', !rec);
+      updateFormPreview();
+      $('recModal').classList.remove('hidden');
+      $('recModal').querySelector('.sheet').scrollTop = 0;
+    }
+    function lastShift() {
+      const r = myRecords.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      return r && shifts.some(s => s.code === r.shiftCode) ? r.shiftCode : '';
+    }
+    function closeRecord() { $('recModal').classList.add('hidden'); editing = null; }
+    $('recClose').addEventListener('click', closeRecord);
+
+    function addAdjRow(a) {
+      const div = document.createElement('div');
+      div.className = 'adj-row';
+      div.innerHTML = `<div class="t"><input class="t24 aF" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例：1200"><span>～</span><input class="t24 aT" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例：1230"></div>
+        <div class="o"><select class="aS"><option value="1">＋ 加（多上的時間）</option><option value="-1">－ 減（少上的時間）</option></select>
+        <button type="button" class="aX danger">移除</button></div><div class="aR hint"></div>`;
+      if (a) { div.querySelector('.aF').value = a.from; div.querySelector('.aT').value = a.to; div.querySelector('.aS').value = String(a.sign < 0 ? -1 : 1); }
+      $('adjList').appendChild(div);
+    }
+    $('adjAdd').addEventListener('click', () => { addAdjRow(null); updateFormPreview(); });
+    $('adjList').addEventListener('click', e => { if (e.target.classList.contains('aX')) { e.target.parentElement.remove(); updateFormPreview(); } });
+
+    function readAdj() {
+      return Array.from($('adjList').children).map(div => ({
+        from: normT(div.querySelector('.aF').value), to: normT(div.querySelector('.aT').value), sign: Number(div.querySelector('.aS').value),
+        raw: div.querySelector('.aF').value.trim() + div.querySelector('.aT').value.trim()
+      }));
+    }
+    function updateFormPreview() {
+      $('rfErr').textContent = '';
+      // 加班分鐘
+      document.querySelectorAll('#recModal input.t24').forEach(el => el.classList.toggle('bad', !!el.value.trim() && !normT(el.value)));
+      const s = normT($('rfStart').value), e = normT($('rfEnd').value), box = $('rfMinutes');
+      if (($('rfStart').value.trim() && !s) || ($('rfEnd').value.trim() && !e)) box.innerHTML = '<span class="err">時間格式不對，請用 24 小時制 4 碼，例如 1730</span>';
+      else if (s && e) {
+        const m = toMin(e) - toMin(s);
+        if (m <= 0) box.innerHTML = '<span class="err">結束時間要晚於開始時間</span>';
+        else if (m >= 30) box.innerHTML = `<div class="warnbox">這筆是 ${m} 分鐘。本表只登記<b>未滿 30 分鐘</b>的零星加班，30 分鐘以上請依正式加班流程申請。</div>`;
+        else box.innerHTML = `加班 <span class="pill">${m} 分鐘</span>`;
+      } else box.innerHTML = '<span class="hint">填好開始與結束時間，會自動算出分鐘數</span>';
+      // 病人姓名遮罩
+      const pn = $('rfPatient').value.trim();
+      $('rfPatientHint').innerHTML = pn
+        ? `會存成：<b>${esc(maskName(pn))}</b>（完整姓名不會送出）`
+        : '為了個資保護，姓名只會存成遮罩後的樣子，例如：王家棉 → 王0棉';
+      const rt = reasonText({ chartNo: recKind === 'patient' ? $('rfChart').value.trim() : '', patient: recKind === 'patient' ? maskName(pn) : '', reason: $('rfReason').value.trim() });
+      $('rfPreview').innerHTML = rt ? '列印顯示：' + esc(rt) : '';
+      // 加補時間
+      Array.from($('adjList').children).forEach(div => {
+        const f = normT(div.querySelector('.aF').value), t = normT(div.querySelector('.aT').value), sg = Number(div.querySelector('.aS').value);
+        const r = div.querySelector('.aR');
+        if (f && t && toMin(t) > toMin(f)) r.innerHTML = `自動計算：<span class="pill">${sg < 0 ? '－' : '＋'}${fmtNum((toMin(t) - toMin(f)) / 60)} 小時</span>`;
+        else if (f && t) r.innerHTML = '<span class="err">結束要晚於開始</span>';
+        else r.textContent = '';
+      });
+      const adj = readAdj().filter(a => a.from && a.to && toMin(a.to) > toMin(a.from));
+      $('adjPreview').innerHTML = adj.length ? '列印顯示：' + esc(adjustText(adj)).replace(/\n/g, '<br>') : '';
+    }
+    $('recModal').addEventListener('input', updateFormPreview);
+    $('recModal').addEventListener('change', updateFormPreview);
+
+    function collectForm() {
+      const rec = {
+        id: editing.rec ? editing.rec.id : '',
+        date: $('rfDate').value, shiftCode: $('rfShift').value,
+        start: normT($('rfStart').value), end: normT($('rfEnd').value),
+        kind: recKind,
+        chartNo: recKind === 'patient' ? $('rfChart').value.trim() : '',
+        patient: recKind === 'patient' ? maskName($('rfPatient').value) : '',
+        reason: $('rfReason').value.trim(), adjust: readAdj()
+      };
+      if (editing.mode === 'admin') Object.assign(rec, { unit: $('rfUnit').value, empId: $('rfEmp').value.trim(), name: $('rfName').value.trim(), empType: $('rfType').value });
+      // 前端先檢查一次
+      if (editing.mode === 'admin' && (!rec.unit || !rec.empId || !rec.name)) return '請填寫單位、員工代號、姓名';
+      if (!rec.date) return '請選擇加班日期';
+      if (editing.mode !== 'admin') {
+        const pp = periodOf(rec.date);
+        if (isLocked(pp)) return `${pp.label}（${slashDate(pp.from).slice(5)}～${slashDate(pp.to).slice(5)}）已於 ${fmtDl(deadlineOf(pp))} 截止，不能再登記。需要更正請找管理者。`;
+      }
+      if (!rec.shiftCode) return '請選擇班別';
+      if (($('rfStart').value.trim() && !rec.start) || ($('rfEnd').value.trim() && !rec.end)) return '時間格式不對，請用 24 小時制 4 碼，例如 1730';
+      if (!rec.start || !rec.end) return '請填寫開始與結束時間';
+      const m = toMin(rec.end) - toMin(rec.start);
+      if (m <= 0) return '結束時間要晚於開始時間';
+      if (m >= 30) return '本表只登記未滿 30 分鐘的零星加班';
+      if (!rec.kind) { document.querySelector('.kind-row').classList.add('need'); return '請選擇加班類型：「和病人有關」或「其他加班事件」'; }
+      if (rec.kind === 'patient' && !rec.chartNo) return '和病人有關的加班，請填寫最後一位病人的病歷號';
+      if (!rec.reason) return '請填寫加班理由';
+      for (const a of rec.adjust) {
+        if (!a.from || !a.to) return a.raw && a.raw.length ? '加補時間格式不對或沒填完整，請用 24 小時制 4 碼，例如 1200～1230（不需要的話按「移除」）' : '加補時間沒填（不需要的話按「移除」）';
+        if (toMin(a.to) <= toMin(a.from)) return '加補時間的結束要晚於開始';
+      }
+      rec.adjust = rec.adjust.map(a => ({ from: a.from, to: a.to, sign: a.sign }));
+      return rec;
+    }
+
+    $('rfSave').addEventListener('click', async () => {
+      const rec = collectForm();
+      if (typeof rec === 'string') { showFormErr(rec); return; }
+      if (rec.kind === 'other' && PATIENT_WORDS.test(rec.reason) &&
+          !confirm('原因裡有提到「' + rec.reason.match(PATIENT_WORDS)[0] + '」，看起來可能和病人有關。\n\n確定這次是「其他加班事件」、不用填病歷號嗎？\n\n按「取消」回去補填病歷號。')) {
+        setKind('patient'); updateFormPreview(); $('rfChart').focus(); return;
+      }
+      $('rfSave').disabled = true; $('rfErr').textContent = '';
+      try {
+        if (editing.mode === 'admin') {
+          const saved = await api('adminSave', { token: adminToken, record: rec });
+          upsert(adminRecords, saved);
+          renderAdmin();
+        } else {
+          const saved = await api('saveRecord', { record: rec });
+          upsert(myRecords, saved);
+          renderStaff();
+        }
+        const wasAdmin = editing.mode === 'admin';
+        closeRecord();
+        toast(wasAdmin ? '已儲存' : '已儲存，積補時數記得上電腦 key OF00');
+      } catch (err) { showFormErr(err.message); handleAdminExpiry(err); }
+      $('rfSave').disabled = false;
+    });
+    $('rfDelete').addEventListener('click', async () => {
+      const r = editing.rec;
+      if (!confirm(`確定要刪除 ${slashDate(r.date)} ${r.start}–${r.end}（${r.name}）這筆紀錄嗎？`)) return;
+      try {
+        if (editing.mode === 'admin') {
+          await api('adminDelete', { token: adminToken, id: r.id });
+          adminRecords = adminRecords.filter(x => x.id !== r.id); renderAdmin();
+        } else {
+          await api('deleteRecord', { id: r.id });
+          myRecords = myRecords.filter(x => x.id !== r.id); renderStaff();
+        }
+        closeRecord(); toast('已刪除');
+      } catch (err) { $('rfErr').textContent = err.message; handleAdminExpiry(err); }
+    });
+    function upsert(list, rec) {
+      const i = list.findIndex(x => x.id === rec.id);
+      if (i >= 0) list[i] = rec; else list.push(rec);
+    }
+
+    /* ---------------- 管理者 ---------------- */
+    async function enterAdmin() {
+      $('staffView').classList.add('hidden');
+      $('adminView').classList.remove('hidden');
+      $('loading').classList.add('hidden');
+      $('backToStaff').innerHTML = ADMIN_ONLY ? '' : '<button class="ghost" id="backBtn">← 回到填報畫面</button>';
+      if (!ADMIN_ONLY) $('backBtn').addEventListener('click', () => { $('adminView').classList.add('hidden'); $('staffView').classList.remove('hidden'); });
+      adminToken = load('ot_admin');
+      if (adminToken) {
+        try { await startAdmin(); return; } catch (e) { adminToken = null; store('ot_admin', null); }
+      }
+      $('adminLoginCard').classList.remove('hidden');
+      $('adminMain').classList.add('hidden');
+    }
+    $('adminPwd').addEventListener('keydown', e => { if (e.key === 'Enter') $('adminLoginBtn').click(); });
+    $('adminLoginBtn').addEventListener('click', async () => {
+      $('adminLoginBtn').disabled = true;
+      try {
+        const d = await api('adminLogin', { password: $('adminPwd').value });
+        adminToken = d.token; store('ot_admin', adminToken);
+        $('adminPwd').value = '';
+        await startAdmin();
+      } catch (err) { alert(err.message); }
+      $('adminLoginBtn').disabled = false;
+    });
+    $('adminLogoutBtn').addEventListener('click', () => {
+      adminToken = null; store('ot_admin', null);
+      $('adminMain').classList.add('hidden'); $('adminLoginCard').classList.remove('hidden');
+    });
+    function handleAdminExpiry(err) {
+      if (/管理者登入已過期/.test(err.message)) { store('ot_admin', null); $('adminLogoutBtn').click(); }
+    }
+
+    async function startAdmin() {
+      if (!period) {
+        // 先用預設週期，載入設定後再校正
+        const saved = load('ot_period');
+        period = saved ? JSON.parse(saved) : null;
+      }
+      await reloadAdmin(true);
+      $('adminLoginCard').classList.add('hidden');
+      $('adminMain').classList.remove('hidden');
+    }
+    async function reloadAdmin(first) {
+      if (!period) period = periodOf(ymd(new Date()));
+      let d = await api('adminList', { token: adminToken, from: period.from, to: period.to });
+      shifts = d.shifts; units = d.units; settings = d.settings;
+      if (first && !load('ot_period')) {
+        const p = periodOf(ymd(new Date()));   // 用正確的週期開始日重算
+        if (p.from !== period.from || p.to !== period.to) {
+          period = p; d = await api('adminList', { token: adminToken, from: period.from, to: period.to });
+        }
+      }
+      adminRecords = d.records; setNow(d.now); reminder = d.reminder || null;
+      fillShiftSelect();
+      const keep = $('unitFilter').value;
+      fillSelect($('unitFilter'), [{ value: '', text: '全部單位' }].concat(units.map(u => ({ value: u, text: u }))));
+      $('unitFilter').value = units.includes(keep) ? keep : '';
+      renderAdmin();
+    }
+    function setPeriod(p) {
+      period = p; store('ot_period', JSON.stringify(p));
+      reloadAdmin(false).catch(err => { alert(err.message); handleAdminExpiry(err); });
+    }
+    $('prevPeriod').addEventListener('click', () => setPeriod(periodOf(period.from, -1)));
+    $('nextPeriod').addEventListener('click', () => setPeriod(periodOf(period.from, 1)));
+    $('fromDate').addEventListener('change', () => {
+      if (!$('fromDate').value) return;
+      setPeriod({ from: $('fromDate').value, to: period.to, label: '自訂期間' });
+    });
+    $('toDate').addEventListener('change', () => {
+      if (!$('toDate').value) return;
+      setPeriod({ from: period.from, to: $('toDate').value, label: '自訂期間' });
+    });
+    $('reloadBtn').addEventListener('click', () => reloadAdmin(false).then(() => toast('已更新')).catch(err => { alert(err.message); handleAdminExpiry(err); }));
+    $('unitFilter').addEventListener('change', renderAdmin);
+    $('sortMode').value = load('ot_sort') || 'date';
+    $('sortMode').addEventListener('change', () => { store('ot_sort', $('sortMode').value); renderAdmin(); });
+
+    function filtered() {
+      const u = $('unitFilter').value;
+      return sortRecs(adminRecords.filter(r => !u || r.unit === u), $('sortMode').value);
+    }
+
+    function renderAdmin() {
+      $('periodLabel').textContent = period.label;
+      if (period.label !== '自訂期間') {
+        const dl = deadlineOf(period);
+        $('periodLabel').textContent += isLocked(period) ? '（🔒 已截止）' : `（${fmtDl(dl)} 截止）`;
+      }
+      $('fromDate').value = period.from; $('toDate').value = period.to;
+      const list = filtered();
+      const sum = summarize(list);
+      $('stCount').textContent = list.length;
+      $('stPeople').textContent = sum.length;
+      $('stDays').textContent = sum.reduce((s, x) => s + x.days, 0);
+      $('stMin').textContent = sum.reduce((s, x) => s + x.minutes, 0);
+
+      let html = `<thead><tr><th>單位</th><th>員工代號</th><th>姓名</th><th>身分</th><th>加班日期</th><th>班別</th><th>工時</th>
+        <th>開始</th><th>結束</th><th>分鐘</th><th>病歷號 / 加班理由</th><th>加補時間</th><th>LINE名稱</th><th></th></tr></thead><tbody>`;
+      if (!list.length) html += '<tr><td colspan="14" class="empty">這段期間沒有紀錄</td></tr>';
+      list.forEach(r => {
+        html += `<tr><td>${esc(r.unit)}</td><td>${esc(r.empId)}</td><td>${esc(r.name)}</td><td>${esc(r.empType || '')}</td><td style="white-space:nowrap">${shortDate(r.date)}</td>
+          <td>${esc(r.shiftCode)}</td><td class="n">${r.shiftHours}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td class="n">${r.minutes}</td>
+          <td class="wr">${esc(reasonText(r))}</td><td class="pre">${esc(r.adjustText)}</td><td style="color:var(--muted)">${esc(r.lineName || '')}</td>
+          <td><button class="ghost" data-aedit="${esc(r.id)}">修改</button></td></tr>`;
+      });
+      $('adminTable').innerHTML = html + '</tbody>';
+
+      let sh = `<thead><tr><th>單位</th><th>員工代號</th><th>姓名</th><th>身分</th><th>加班天數</th><th>筆數</th><th>加班總分鐘</th><th>加補時數合計</th></tr></thead><tbody>`;
+      if (!sum.length) sh += '<tr><td colspan="8" class="empty">—</td></tr>';
+      sum.forEach(s => sh += `<tr><td>${esc(s.unit)}</td><td>${esc(s.empId)}</td><td>${esc(s.name)}</td><td>${esc(s.empType || '')}</td><td class="n">${s.days}</td><td class="n">${s.count}</td><td class="n">${s.minutes}</td><td class="n">${fmtAdj(s.adj)}</td></tr>`);
+      $('sumTable').innerHTML = sh + '</tbody>';
+    }
+    $('adminTable').addEventListener('click', e => {
+      const id = e.target.dataset.aedit;
+      if (id) openRecord('admin', adminRecords.find(r => r.id === id));
+    });
+    $('adminAddBtn').addEventListener('click', () => openRecord('admin', null));
+
+    /* ---- 設定 ---- */
+    $('settingsBtn').addEventListener('click', () => {
+      $('stTitle').value = settings.title; $('stSigners').value = settings.signers; $('stDay').value = settings.periodStartDay;
+      $('stLockDays').value = settings.lockDays; $('stLockTime').value = settings.lockTime || '23:55';
+      $('stRemindDays').value = settings.remindDays || ''; $('stRemindHour').value = settings.remindHour || 9;
+      $('stMonthEnd').checked = settings.monthEndRemind !== false;
+      renderRemStatus(); updateLockHint();
+      $('settingsModal').classList.remove('hidden');
+    });
+    $('stCancel').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+    function updateLockHint() {
+      const tmp = Object.assign({}, settings, { lockDays: $('stLockDays').value, lockTime: normT($('stLockTime').value) || '23:55' });
+      const save = settings; settings = tmp;
+      const p = closingPeriod();
+      $('stLockHint').textContent = `例：${p.label}（${slashDate(p.from).slice(5)}～${slashDate(p.to).slice(5)}）會在 ${fmtDl(deadlineOf(p))} 截止。截止後同仁不能新增、修改、刪除該期紀錄，管理者仍可修改。`;
+      settings = save;
+    }
+    ['stLockDays', 'stLockTime'].forEach(id => $(id).addEventListener('input', updateLockHint));
+    function renderRemStatus() {
+      const r = reminder || {};
+      const ok = '<span class="ok">✅</span>', no = '<span class="err">✗</span>';
+      $('remStatus').innerHTML =
+        `${r.hasToken ? ok : no} 提醒機器人 token ${r.hasToken ? '已設定' : '尚未設定（Code.gs 的 LINE_BOT_TOKEN）'}<br>` +
+        `${r.hasTrigger ? ok : no} 每日排程 ${r.hasTrigger ? '已開啟' : '尚未開啟（在 Apps Script 執行「設定自動提醒」）'}<br>` +
+        `${r.group ? ok : no} 綁定群組：${r.group ? '<b>' + esc(r.group.name || '（未命名群組）') + '</b>' : '尚未綁定（把機器人加入群組，在群組輸入「綁定加班提醒」）'}`;
+      $('remUnbind').disabled = !r.group;
+      $('remTest').disabled = !(r.hasToken && r.group);
+      $('remTest2').disabled = !(r.hasToken && r.group);
+    }
+    $('remTest2').addEventListener('click', async () => {
+      if (!confirm('要現在發一則「月底積補時數」測試提醒到群組「' + (reminder.group.name || '') + '」嗎？')) return;
+      try { await api('adminReminderTest', { token: adminToken, kind: 'monthEnd' }); toast('已發送測試提醒'); }
+      catch (err) { alert(err.message); handleAdminExpiry(err); }
+    });
+    $('remTest').addEventListener('click', async () => {
+      if (!confirm('要現在發一則「測試提醒」到群組「' + (reminder.group.name || '') + '」嗎？')) return;
+      try { await api('adminReminderTest', { token: adminToken }); toast('已發送測試提醒'); }
+      catch (err) { alert(err.message); handleAdminExpiry(err); }
+    });
+    $('remUnbind').addEventListener('click', async () => {
+      if (!confirm('確定解除綁定？解除後就不會再自動提醒，直到重新在群組輸入「綁定加班提醒」。')) return;
+      try { reminder = await api('adminReminderUnbind', { token: adminToken }); renderRemStatus(); toast('已解除綁定'); }
+      catch (err) { alert(err.message); handleAdminExpiry(err); }
+    });
+    $('stSave').addEventListener('click', async () => {
+      try {
+        const lt = normT($('stLockTime').value);
+        if (!lt) { alert('截止時刻格式不對，請用 24 小時制，例如 2355'); return; }
+        settings = await api('adminSaveSettings', { token: adminToken, settings: {
+          title: $('stTitle').value.trim(), signers: $('stSigners').value.trim(), periodStartDay: $('stDay').value,
+          lockDays: $('stLockDays').value, lockTime: lt,
+          remindDays: $('stRemindDays').value, remindHour: $('stRemindHour').value, monthEndRemind: $('stMonthEnd').checked } });
+        $('settingsModal').classList.add('hidden');
+        store('ot_period', null);
+        setPeriod(periodOf(ymd(new Date())));
+        toast('設定已儲存');
+      } catch (err) { alert(err.message); handleAdminExpiry(err); }
+    });
+
+    /* ---- 列印 ---- */
+    function periodText() {
+      const u = $('unitFilter').value;
+      return `統計期間：${slashDate(period.from)} ～ ${slashDate(period.to)}` + (u ? `　單位：${u}` : '');
+    }
+    function signHtml() {
+      const names = String(settings.signers || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+      return names.length ? `<div class="pr-sign">${names.map(n => `<div>${esc(n)}<span></span></div>`).join('')}</div>` : '';
+    }
+    function buildPrint() {
+      const list = filtered();
+      let h = `<div class="pr-page"><div class="pr-title">${esc(settings.title)}</div>
+        <div class="pr-sub"><span>${esc(periodText())}</span><span>列印日期：${slashDate(ymd(new Date()))}</span></div>
+        <table class="pr"><colgroup>
+          <col style="width:6%"><col style="width:6%"><col style="width:6.5%"><col style="width:4.5%"><col style="width:8.5%"><col style="width:5%"><col style="width:5%">
+          <col style="width:5.5%"><col style="width:5.5%"><col style="width:6%"><col style="width:26.5%"><col style="width:15%"></colgroup>
+        <thead><tr><th>單位</th><th>員工代號</th><th>姓名</th><th>身分</th><th>加班日期</th><th>班別</th><th>班別\n工時</th><th>開始\n時間</th><th>結束\n時間</th>
+        <th>加班\n分鐘</th><th>病歷號/加班理由</th><th>加補時間</th></tr></thead><tbody>`;
+      list.forEach(r => {
+        h += `<tr><td class="c">${esc(r.unit)}</td><td class="c">${esc(r.empId)}</td><td class="c">${esc(r.name)}</td><td class="c">${esc(r.empType || '')}</td><td class="c">${slashDate(r.date)}</td>
+          <td class="c">${esc(r.shiftCode)}</td><td class="c">${r.shiftHours}</td><td class="c">${esc(r.start)}</td><td class="c">${esc(r.end)}</td>
+          <td class="c">${r.minutes}</td><td class="wrap">${esc(reasonText(r))}</td><td class="pre c">${esc(r.adjustText)}</td></tr>`;
+      });
+      if (!list.length) h += '<tr><td colspan="12" class="c">（本期間無資料）</td></tr>';
+      h += `</tbody></table><div class="pr-note">※ 此表格上所記錄的積、補時數仍需上電腦 key OF00，此登記表僅提供核對，不代表協助申請。</div>${signHtml()}</div>`;
+
+      if ($('withSummary').checked && list.length) {
+        const sum = summarize(list);
+        const tot = sum.reduce((a, s) => ({ days: a.days + s.days, count: a.count + s.count, minutes: a.minutes + s.minutes }), { days: 0, count: 0, minutes: 0 });
+        h += `<div class="pr-page"><div class="pr-title">${esc(settings.title)}（每人合計）</div>
+          <div class="pr-sub"><span>${esc(periodText())}</span><span></span></div>
+          <table class="pr"><thead><tr><th>單位</th><th>員工代號</th><th>姓名</th><th>身分</th><th>加班天數</th><th>筆數</th><th>加班總分鐘</th><th>加補時數合計</th></tr></thead><tbody>`;
+        sum.forEach(s => h += `<tr><td class="c">${esc(s.unit)}</td><td class="c">${esc(s.empId)}</td><td class="c">${esc(s.name)}</td><td class="c">${esc(s.empType || '')}</td>
+          <td class="c">${s.days}</td><td class="c">${s.count}</td><td class="c">${s.minutes}</td><td class="c">${fmtAdj(s.adj)}</td></tr>`);
+        h += `<tr class="tot"><td class="c" colspan="4">合計（${sum.length} 人）</td><td class="c">${tot.days}</td><td class="c">${tot.count}</td><td class="c">${tot.minutes}</td><td></td></tr>`;
+        h += `</tbody></table>${signHtml()}</div>`;
+      }
+      $('printArea').innerHTML = h;
+    }
+    $('printBtn').addEventListener('click', () => { buildPrint(); setTimeout(() => window.print(), 50); });
+
+    /* ---- 匯出 Excel ---- */
+    function loadXlsx() {
+      if (window.XLSX) return Promise.resolve();
+      return new Promise((ok, bad) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        s.onload = ok; s.onerror = () => bad(new Error('無法載入 Excel 元件，請檢查網路'));
+        document.head.appendChild(s);
+      });
+    }
+    $('xlsxBtn').addEventListener('click', async () => {
+      try {
+        await loadXlsx();
+        const list = filtered();
+        const head = ['單位', '員工代號', '姓名', '身分', '加班日期', '班別', '班別工時', '開始時間', '結束時間', '加班時數分鐘', '病歷號/加班理由', '加補時間'];
+        const aoa = [[settings.title], [periodText()], head];
+        list.forEach(r => aoa.push([r.unit, isNaN(r.empId) ? r.empId : Number(r.empId), r.name, r.empType || '', slashDate(r.date),
+          isNaN(r.shiftCode) ? r.shiftCode : Number(r.shiftCode), r.shiftHours, r.start, r.end, r.minutes, reasonText(r), r.adjustText]));
+        aoa.push([]);
+        const names = String(settings.signers || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+        const signRow = new Array(12).fill('');
+        names.forEach((n, i) => signRow[Math.floor(i * 12 / names.length)] = n);
+        aoa.push(signRow);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }];
+        ws['!cols'] = [8, 9, 9, 6, 12, 7, 8, 9, 9, 10, 46, 18].map(w => ({ wch: w }));
+        const sum = summarize(list);
+        const ws2 = XLSX.utils.aoa_to_sheet([['單位', '員工代號', '姓名', '身分', '加班天數', '筆數', '加班總分鐘', '加補時數合計']]
+          .concat(sum.map(s => [s.unit, isNaN(s.empId) ? s.empId : Number(s.empId), s.name, s.empType || '', s.days, s.count, s.minutes, s.adj || ''])));
+        ws2['!cols'] = [8, 9, 9, 6, 9, 6, 11, 12].map(w => ({ wch: w }));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '加班明細');
+        XLSX.utils.book_append_sheet(wb, ws2, '每人合計');
+        const toD = parseYmd(period.to);
+        const tag = period.label === '自訂期間' ? period.from + '_' + period.to : (toD.getFullYear() - 1911) + String(toD.getMonth() + 1).padStart(2, '0');
+        const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })],
+          { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${settings.title}_${tag}.xlsx`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      } catch (err) { alert(err.message); }
+    });
   </script>
 </body>
 </html>
