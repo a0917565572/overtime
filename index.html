@@ -55,6 +55,11 @@
     .adj-row .t > * { min-width: 0; }
     .adj-row .o { display: flex; gap: 6px; margin-top: 6px; }
     .adj-row .o select { flex: 1; }
+    .kind-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kind { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px 6px; font-weight: 600; line-height: 1.3; }
+    .kind small { display: block; font-weight: normal; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kind.on { border-color: var(--pri); background: var(--pri-soft); color: var(--pri); }
+    .kind-row.need .kind { border-color: var(--danger); }
     input.t24 { font-variant-numeric: tabular-nums; letter-spacing: .5px; }
     input.t24.bad { border-color: var(--danger); background: #fff5f5; }
     .adj-row .o button { flex: 0 0 auto; }
@@ -247,15 +252,21 @@
       </div>
 
       <div class="card">
-        <h2>最後一位病人 / 原因</h2>
-        <div class="row">
-          <div><label class="f">病歷號 <b>*</b></label><input id="rfChart" inputmode="numeric" placeholder="例：729389"></div>
-          <div><label class="f">病人姓名（選填）</label><input id="rfPatient" placeholder="例：王家棉"></div>
+        <h2>加班原因</h2>
+        <label class="f" style="margin-top:0">加班類型 <b>*</b></label>
+        <div class="kind-row">
+          <button type="button" class="kind" data-kind="patient">🩺 和病人有關<small>要填病歷號</small></button>
+          <button type="button" class="kind" data-kind="other">📋 其他加班事件<small>行政、環境整理、教學等</small></button>
         </div>
-        <div class="hint" id="rfPatientHint">為了個資保護，姓名只會存成遮罩後的樣子，例如：王家棉 → 王0棉</div>
+        <div id="patientBox" class="hidden">
+          <div class="row">
+            <div><label class="f">最後一位病人病歷號 <b>*</b></label><input id="rfChart" inputmode="numeric" placeholder="例：729389"></div>
+            <div><label class="f">病人姓名（選填）</label><input id="rfPatient" placeholder="例：王家棉"></div>
+          </div>
+          <div class="hint" id="rfPatientHint">為了個資保護，姓名只會存成遮罩後的樣子，例如：王家棉 → 王0棉</div>
+        </div>
         <label class="f">原因 / 處理事項 <b>*</b></label>
         <textarea id="rfReason" placeholder="例：協助李醫師做胃大鏡、核對檢體"></textarea>
-        <div class="hint">病歷號和原因<b>都要填寫</b>。</div>
         <div class="hint" id="rfPreview"></div>
       </div>
 
@@ -336,6 +347,18 @@
     let profile = null, myRecords = [];
     let adminToken = null, adminRecords = [], period = null;
     let editing = null;          // { mode: 'staff'|'admin', rec }
+    let recKind = '';            // 'patient' | 'other'
+    function setKind(k) {
+      recKind = k;
+      document.querySelectorAll('.kind').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
+      document.querySelector('.kind-row').classList.remove('need');
+      $('patientBox').classList.toggle('hidden', k !== 'patient');
+      $('rfReason').placeholder = k === 'other' ? '例：盤點衛材、整理檢查室、新人教學' : '例：協助李醫師做胃大鏡、核對檢體';
+    }
+    document.querySelector('.kind-row').addEventListener('click', e => {
+      const b = e.target.closest('.kind'); if (b) { setKind(b.dataset.kind); updateFormPreview(); }
+    });
+    const PATIENT_WORDS = /病人|病患|個案|化療|胃鏡|大腸鏡|內視鏡|ERCP|超音波|檢查|輸血|打針|點滴|醫囑|術後|治療|高壓氧|延遲|病歷|急診|送診/i;
 
     /* ---------------- 共用工具 ---------------- */
     function esc(s) {
@@ -574,6 +597,7 @@
       $('rfStart').value = rec ? rec.start : '';
       $('rfEnd').value = rec ? rec.end : '';
       $('rfChart').value = rec ? rec.chartNo : '';
+      setKind(rec ? (rec.chartNo ? 'patient' : 'other') : '');
       $('rfPatient').value = rec ? rec.patient : '';
       $('rfReason').value = rec ? rec.reason : '';
       $('adjList').innerHTML = '';
@@ -626,7 +650,7 @@
       $('rfPatientHint').innerHTML = pn
         ? `會存成：<b>${esc(maskName(pn))}</b>（完整姓名不會送出）`
         : '為了個資保護，姓名只會存成遮罩後的樣子，例如：王家棉 → 王0棉';
-      const rt = reasonText({ chartNo: $('rfChart').value.trim(), patient: maskName(pn), reason: $('rfReason').value.trim() });
+      const rt = reasonText({ chartNo: recKind === 'patient' ? $('rfChart').value.trim() : '', patient: recKind === 'patient' ? maskName(pn) : '', reason: $('rfReason').value.trim() });
       $('rfPreview').innerHTML = rt ? '列印顯示：' + esc(rt) : '';
       // 加補時間
       Array.from($('adjList').children).forEach(div => {
@@ -647,7 +671,9 @@
         id: editing.rec ? editing.rec.id : '',
         date: $('rfDate').value, shiftCode: $('rfShift').value,
         start: normT($('rfStart').value), end: normT($('rfEnd').value),
-        chartNo: $('rfChart').value.trim(), patient: maskName($('rfPatient').value),
+        kind: recKind,
+        chartNo: recKind === 'patient' ? $('rfChart').value.trim() : '',
+        patient: recKind === 'patient' ? maskName($('rfPatient').value) : '',
         reason: $('rfReason').value.trim(), adjust: readAdj()
       };
       if (editing.mode === 'admin') Object.assign(rec, { unit: $('rfUnit').value, empId: $('rfEmp').value.trim(), name: $('rfName').value.trim() });
@@ -664,7 +690,8 @@
       const m = toMin(rec.end) - toMin(rec.start);
       if (m <= 0) return '結束時間要晚於開始時間';
       if (m >= 30) return '本表只登記未滿 30 分鐘的零星加班';
-      if (!rec.chartNo) return '請填寫最後一位病人的病歷號';
+      if (!rec.kind) { document.querySelector('.kind-row').classList.add('need'); return '請選擇加班類型：「和病人有關」或「其他加班事件」'; }
+      if (rec.kind === 'patient' && !rec.chartNo) return '和病人有關的加班，請填寫最後一位病人的病歷號';
       if (!rec.reason) return '請填寫加班原因 / 處理事項';
       for (const a of rec.adjust) {
         if (!a.from || !a.to) return a.raw && a.raw.length ? '加補時間格式不對或沒填完整，請用 24 小時制 4 碼，例如 1200～1230（不需要的話按「移除」）' : '加補時間沒填（不需要的話按「移除」）';
@@ -677,6 +704,10 @@
     $('rfSave').addEventListener('click', async () => {
       const rec = collectForm();
       if (typeof rec === 'string') { $('rfErr').textContent = rec; return; }
+      if (rec.kind === 'other' && PATIENT_WORDS.test(rec.reason) &&
+          !confirm('原因裡有提到「' + rec.reason.match(PATIENT_WORDS)[0] + '」，看起來可能和病人有關。\n\n確定這次是「其他加班事件」、不用填病歷號嗎？\n\n按「取消」回去補填病歷號。')) {
+        setKind('patient'); updateFormPreview(); $('rfChart').focus(); return;
+      }
       $('rfSave').disabled = true; $('rfErr').textContent = '';
       try {
         if (editing.mode === 'admin') {
