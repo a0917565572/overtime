@@ -971,6 +971,9 @@ function classify(raw) {
   if (/^CMD:/i.test(v)) return { kind: 'cmd', v: v.slice(4).split('#')[0].toUpperCase() };
   if (/^EMP:/i.test(v)) return { kind: 'emp', v: v.slice(4).trim().toUpperCase() };
   if (/^ROOM:/i.test(v)) return { kind: 'room', v: v.slice(5).trim().slice(0, 20) };
+  /* 醫院員工證 QR：「員工編號＋EMPE!」，例如 7772EMPE! → T7772 */
+  const be = v.match(/^T?(\d{3,8})\s*EMP/i);
+  if (be) return { kind: 'emp', v: 'T' + be[1] };
   const nb = normBarcode(v);
   const d = (SS.drugs || BOOT.drugs).find(x => (x.barcodes || []).some(b => b === v || b === nb));
   if (d) return { kind: 'drug', d };
