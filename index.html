@@ -278,7 +278,7 @@
   </section>
 </main>
 
-<footer>內視鏡室 常備藥點班系統 · 特門診製作 2026/12</footer>
+<footer>內視鏡室 常備藥點班系統 · 特門診製作 2026/12 · 版本 1212-C</footer>
 
 <div id="scanner" class="hide">
   <div id="scanTitle" style="font-size:18px;font-weight:700;margin-bottom:10px">掃描</div>
@@ -345,12 +345,21 @@ function promptBox(html, ph) {
 }
 
 /* ===== 掃描器（相機；原生 BarcodeDetector，iPhone 等不支援者自動載入 ZXing-C++ 引擎；也接受掃描槍／手動輸入） ===== */
-const BC_FORMATS = ['qr_code','code_128','ean_13','ean_8','code_39','code_93','data_matrix','itf','upc_a','upc_e','codabar'];
+const BC_FORMATS = ['qr_code','code_128','ean_13','ean_8','code_39','code_93','data_matrix','itf','upc_a','upc_e','codabar',
+  'databar','databar_limited','databar_expanded','databar_omni','databar_stacked','databar_stacked_omni','databar_expanded_stacked'];
+/* 安瓿多用 GS1 DataBar（細長條碼），手機內建辨識不支援 → 一律載入 ZXing-C++ 引擎；Android 另外輪流使用內建引擎辨識 QR，速度較快 */
+let DET = null;
 async function getDetector() {
-  if (!('BarcodeDetector' in window)) await loadScript('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/polyfill.js');
-  let fmts = BC_FORMATS;
-  try { const ok = await BarcodeDetector.getSupportedFormats(); fmts = BC_FORMATS.filter(f => ok.includes(f)); } catch (e) {}
-  return new BarcodeDetector({ formats: fmts });
+  if (DET) return DET;
+  await loadScript('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js');
+  const P = window.BarcodeDetectionAPI.BarcodeDetector;
+  let ok = BC_FORMATS; try { const sup = await P.getSupportedFormats(); ok = BC_FORMATS.filter(f => sup.includes(f)); } catch (e) {}
+  const zx = new P({ formats: ok });
+  let nat = null;
+  try { if ('BarcodeDetector' in window && window.BarcodeDetector !== P) { const sup = await BarcodeDetector.getSupportedFormats(); nat = new BarcodeDetector({ formats: BC_FORMATS.filter(f => sup.includes(f)) }); } } catch (e) { nat = null; }
+  let i = 0;
+  DET = { detect: async src => { if (nat && (i++ % 2)) { try { const r = await nat.detect(src); if (r && r.length) return r; } catch (e) {} } return zx.detect(src); } };
+  return DET;
 }
 /* 藥品條碼正規化：GS1 條碼（01）後面常帶批號、效期，每批不同 → 只取 GTIN，換批號也認得 */
 function normBarcode(raw) {
